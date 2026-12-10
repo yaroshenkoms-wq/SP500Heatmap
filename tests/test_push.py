@@ -92,12 +92,12 @@ def test_clean_rules_validation():
 # ---------------------------------------------------------------- тексты
 def test_templates_complete_for_all_languages():
     base = set(push_i18n.T["en"])
-    assert set(push_i18n.T) == set(push_i18n.LANGS) and len(push_i18n.LANGS) == 9
+    assert set(push_i18n.T) == set(push_i18n.LANGS) and len(push_i18n.LANGS) == 41
     for lang in push_i18n.LANGS:
         assert set(push_i18n.T[lang]) == base, lang
         for key in base:
             t, b = push_i18n.render(lang, key, ticker="AAPL", value="200", price="201", chg="+1.00%",
-                                    name="S&P 500", top="NVDA +3%", title="Hello")
+                                    name="S&P 500", top="NVDA +3%", title="Hello", date="2026-12-10", amount="$1.2M")
             assert t and b and "{" not in t + b
 
 

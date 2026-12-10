@@ -1681,6 +1681,291 @@ async def get_brief(date: str = "today"):
     return data
 
 
+# ---------------------------------------------------------------- версия 1.2: умные деньги, повтор рынка, события, снимок
+
+SMARTMONEY_DB_PATH = os.getenv("SMARTMONEY_DB_PATH", os.path.join(BASE_DIR, "smartmoney.db"))
+# Ночное обновление форм 4 SEC (по умолчанию выключено; вручную — tools/fetch_smartmoney.py)
+SMARTMONEY_REFRESH = os.getenv("SMARTMONEY_REFRESH", "0").strip().lower() not in ("0", "false", "no", "")
+SMARTMONEY_HOURS_UTC = (8, 11)  # [с, до): индекс SEC за вчерашний день к этому времени уже полный
+SMARTMONEY_CHECK_SECONDS = 1800
+SMARTMONEY_TTL_SECONDS = 900
+REPLAY_TTL_SECONDS = 3600
+REPLAY_CACHE_MAX = 16
+SNAPSHOT_TTL_SECONDS = 60
+
+_smartmoney_cache = {}
+_gurus_cache = {"mtime": None, "data": {}}
+_replay_cache = {}
+_snapshot_cache = {}
+_long_floor_cache = {"mtime": None, "value": None}
+
+
+def today_et():
+    return datetime.now(MARKET_TZ).date()
+
+
+def gurus_by_ticker():
+    try:
+        mtime = os.path.getmtime(GURU_HOLDINGS_PATH)
+    except OSError:
+        return {}
+    if _gurus_cache["mtime"] != mtime:
+        import smartmoney
+        _gurus_cache.update(mtime=mtime, data=smartmoney.load_gurus(GURU_HOLDINGS_PATH))
+    return _gurus_cache["data"]
+
+
+def smartmoney_days(days):
+    if days not in (30, 90):
+        raise HTTPException(status_code=400, detail="days must be 30 or 90")
+    return days
+
+
+def build_smartmoney(entry, days):
+    import smartmoney
+    tickers = [r["ticker"] for r in load_index_rows(entry)]
+    return {"as_of": smartmoney.last_refresh(SMARTMONEY_DB_PATH) or market_today(), "days": days,
+            "items": smartmoney.build_summary(SMARTMONEY_DB_PATH, tickers, days, gurus_by_ticker(), today_et())}
+
+
+@app.get("/api/v1/smartmoney")
+async def get_smartmoney(index: Optional[str] = None, days: int = 30):
+    """Сводка «умных денег» по тикерам индекса за 30 или 90 дней: покупки и продажи инсайдеров (форма 4 SEC),
+    сделки Конгресса (если настроена лента), позиции гуру (13F) и оценка score от -1 до 1.
+    В items только тикеры с активностью; остальных нет — для них все поля 0."""
+    entry = find_index(index or "sp500")
+    if entry is None:
+        raise HTTPException(status_code=404, detail="unknown index")
+    smartmoney_days(days)
+    try:
+        stamp = os.path.getmtime(SMARTMONEY_DB_PATH)
+    except OSError:
+        stamp = 0
+    key = (entry["id"], days)
+    cached = _smartmoney_cache.get(key)
+    now = time.time()
+    if cached and cached[0] == stamp and now - cached[1] < SMARTMONEY_TTL_SECONDS:
+        return cached[2]
+    data = await asyncio.to_thread(build_smartmoney, entry, days)
+    _smartmoney_cache[key] = (stamp, now, data)
+    return data
+
+
+@app.get("/api/v1/smartmoney/{ticker}")
+async def get_smartmoney_ticker(ticker: str, days: int = 90):
+    """Сделки одного тикера: инсайдеры, Конгресс, гуру (изменение позиции по последнему 13F), новые сверху."""
+    import smartmoney
+    smartmoney_days(days)
+    t = ticker.strip().upper()
+    rows = await asyncio.to_thread(smartmoney.build_transactions, SMARTMONEY_DB_PATH, t, days, gurus_by_ticker(),
+                                   today_et())
+    return {"ticker": t, "transactions": rows}
+
+
+def run_smartmoney_refresh():
+    import smartmoney
+    known = {smartmoney.norm_ticker(t) for t in all_fundamental_symbols()}
+    res = smartmoney.refresh_insiders(SMARTMONEY_DB_PATH, known, days=90, today=today_et(), max_seconds=3 * 3600)
+    smartmoney.refresh_congress(SMARTMONEY_DB_PATH)
+    return res
+
+
+async def smartmoney_refresher():
+    """Раз в сутки в окно 08–11 UTC докачивает формы 4 за последние 90 дней (SMARTMONEY_REFRESH=1).
+    Первый проход — около получаса (≤ 8 запросов/с к SEC), дальше — по одному новому дню."""
+    last_run = None
+    while True:
+        try:
+            now = datetime.now(ZoneInfo("UTC"))
+            lo, hi = SMARTMONEY_HOURS_UTC
+            first = not os.path.exists(SMARTMONEY_DB_PATH)
+            if last_run != now.date() and (first or lo <= now.hour < hi):
+                last_run = now.date()
+                res = await asyncio.to_thread(run_smartmoney_refresh)
+                print(f"🕵️ Умные деньги: {res}")
+        except Exception as e:
+            print(f"⚠️ Обновление умных денег не удалось: {e}")
+        await asyncio.sleep(SMARTMONEY_CHECK_SECONDS)
+
+
+# ---- повтор рынка
+
+def replay_inputs(entry):
+    """(строки индекса по убыванию капитализации, {тикер: дневной ряд}) без замёрзших бумаг."""
+    legacy = entry["id"] == "sp500"
+    rows = sorted(load_index_rows(entry), key=lambda r: r["cap"], reverse=True)
+    series = {}
+    for r in rows:
+        s = history_cache.get(r["ticker"]) if legacy else lookup_series(r["ticker"])
+        if s:
+            series[r["ticker"]] = s
+    latest = max((s[-1]["date"] for s in series.values()), default="")
+    if latest:
+        cutoff = (datetime.strptime(latest, "%Y-%m-%d") - timedelta(days=DELISTED_AFTER_DAYS)).strftime("%Y-%m-%d")
+        series = {t: s for t, s in series.items() if s[-1]["date"] >= cutoff}
+    return rows, series
+
+
+def build_replay(entry, start, end, step):
+    import fetch_fundamentals
+    import news
+    import replay
+    rows, daily = replay_inputs(entry)
+    if not daily:
+        raise HTTPException(status_code=404, detail="no history for index")
+    latest = max(s[-1]["date"] for s in daily.values())
+    end = min(end, latest)
+    floor = min(s[0]["date"] for s in daily.values())
+    series, force_week = daily, False
+    if start < floor:  # раньше дневной истории — недельные точки из history_long.db (если есть)
+        weekly = replay.read_weekly(LONG_DB_PATH, list(daily), start, end)
+        if weekly:
+            series, force_week = replay.merge_weekly_daily(weekly, daily, start, end), True
+    step, dates = replay.effective_step(series, start, end, step, force_week)
+    if len(dates) < 2:
+        raise HTTPException(status_code=400, detail="not enough data in range")
+    order = [r["ticker"] for r in rows]
+    tickers, frames = replay.build_frames(order, series, dates)
+    sector_of = {r["ticker"]: r["sector"] for r in rows}
+    big = set(order[:replay.EVENT_TOP_CAP_RANK])
+    moves = replay.candidate_moves(daily, dates[0], dates[-1], big)
+    events = replay.pick_events(moves, dates)
+    if events:
+        syms = sorted({e["ticker"] for e in events})
+        fund = fetch_fundamentals.read_fundamentals(FUNDAMENTALS_DB_PATH, syms)
+        past = fetch_fundamentals.read_earnings_history(FUNDAMENTALS_DB_PATH, syms)
+        earnings = {t: set(past.get(t, ())) | ({fund[t]["earnings_date"]} if fund.get(t, {}).get("earnings_date") else set())
+                    for t in syms}
+        ex_div = {t: (fund.get(t) or {}).get("ex_dividend_date") for t in syms}
+        memo = {}
+        news_for = lambda t: memo.setdefault(t, news.cached_symbol_news(NEWS_DB_PATH, t))  # noqa: E731
+        replay.attach_reasons(events, daily, earnings, ex_div, news_for)
+    return {"index": entry["id"], "step": step, "dates": dates, "tickers": tickers, "frames": frames,
+            "sectors": {t: sector_of[t] for t in tickers}, "events": events}
+
+
+def parse_ymd(value, name):
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail=f"{name} must be YYYY-MM-DD")
+
+
+@app.get("/api/v1/replay")
+async def get_replay(index: Optional[str] = None, from_: Optional[str] = Query(None, alias="from"),
+                     to: Optional[str] = None, step: str = "day"):
+    """Повтор рынка: накопленный % от первой даты по кадрам. Не больше ~260 кадров (дальше шаг неделя автоматически).
+    Без from/to — последние 30 дней. step=day|week; фактический шаг — в поле step ответа. События (events) —
+    дневные движения >= 7% (топ-100 по капитализации) или >= 12% (остальные), не больше 3 на кадр; frame — номер кадра."""
+    entry = find_index(index or "sp500")
+    if entry is None:
+        raise HTTPException(status_code=404, detail="unknown index")
+    if step not in ("day", "week"):
+        raise HTTPException(status_code=400, detail="step must be day or week")
+    latest = history_last_date(history_cache) if entry["id"] == "sp500" else index_history_through(entry)
+    end = parse_ymd(to, "to") if to else latest
+    start = parse_ymd(from_, "from") if from_ else (datetime.strptime(end, "%Y-%m-%d") - timedelta(days=30)).strftime("%Y-%m-%d")
+    if start >= end:
+        raise HTTPException(status_code=400, detail="from must be before to")
+    key = (entry["id"], start, end, step)
+    version = (_overview_cache["version"], latest)
+    cached = _replay_cache.get(key)
+    now = time.time()
+    if cached and cached[0] == version and now - cached[1] < REPLAY_TTL_SECONDS:
+        return cached[2]
+    data = await asyncio.to_thread(build_replay, entry, start, end, step)
+    if len(_replay_cache) >= REPLAY_CACHE_MAX:
+        _replay_cache.pop(min(_replay_cache, key=lambda k: _replay_cache[k][1]))
+    _replay_cache[key] = (version, now, data)
+    return data
+
+
+def long_history_floor():
+    try:
+        mtime = os.path.getmtime(LONG_DB_PATH)
+    except OSError:
+        return None
+    if _long_floor_cache["mtime"] != mtime:
+        import replay
+        _long_floor_cache.update(mtime=mtime, value=replay.long_floor(LONG_DB_PATH))
+    return _long_floor_cache["value"]
+
+
+@app.get("/api/v1/replay/presets")
+async def get_replay_presets():
+    """Готовые периоды (covid2020, rates2022, ai2023, lastweek, lastmonth, ytd, lastyear) — только покрытые историей:
+    дневной (history.db) и недельной (history_long.db, если есть)."""
+    import replay
+    _, series = replay_inputs(find_index("sp500"))
+    if not series:
+        return []
+    earliest = min(s[0]["date"] for s in series.values())
+    floor = long_history_floor()
+    if floor:
+        earliest = min(earliest, floor)
+    return replay.build_presets(earliest, max(s[-1]["date"] for s in series.values()))
+
+
+# ---- события для оповещений
+
+@app.get("/api/v1/events")
+async def get_events(tickers: Optional[str] = None, days: int = 14):
+    """События по тикерам (через запятую, до 200): earnings, ex_dividend, dividend_pay — ближайшие days дней вперёд;
+    high52 / low52 — обновление 52-недельного экстремума за последние days дней; insider_buy — покупки инсайдеров за days дней.
+    detail — короткая служебная строка (без перевода)."""
+    import events
+    if not 1 <= days <= events.MAX_DAYS:
+        raise HTTPException(status_code=400, detail=f"days must be 1..{events.MAX_DAYS}")
+    wanted = list(dict.fromkeys(t.strip().upper() for t in (tickers or "").split(",") if t.strip()))[:events.MAX_TICKERS]
+    if not wanted:
+        return []
+
+    def work():
+        import fetch_fundamentals
+        import smartmoney
+        today = today_et()
+        fund = fetch_fundamentals.read_fundamentals(FUNDAMENTALS_DB_PATH, wanted)
+        since = (today - timedelta(days=days)).isoformat()
+        buys = smartmoney.insider_buys(SMARTMONEY_DB_PATH, wanted, since)
+        return events.build_events(wanted, days, today, fund, lookup_series, buys)
+    return await asyncio.to_thread(work)
+
+
+# ---- снимок для кэша в приложении
+
+@app.get("/api/v1/snapshot")
+async def get_snapshot(index: Optional[str] = None):
+    """Один компактный ответ для офлайн-кэша: иерархия (как market-hierarchy) и % за «сегодня» по каждому тикеру
+    (живая цена, если у индекса есть живые котировки, иначе изменение последнего закрытия)."""
+    entry = find_index(index or "sp500")
+    if entry is None:
+        raise HTTPException(status_code=404, detail="unknown index")
+    version = (_overview_cache["version"], history_last_date(history_cache))
+    cached = _snapshot_cache.get(entry["id"])
+    now = time.time()
+    if cached and cached[0] == version and now - cached[1] < SNAPSHOT_TTL_SECONDS:
+        return cached[2]
+    hierarchy = await get_market_hierarchy(None if entry["id"] == "sp500" else entry["id"])
+    live = bool(entry.get("live"))
+    changes = {}
+    for sector in hierarchy:
+        for sub in sector["subsectors"]:
+            for c in sub["companies"]:
+                t = c["ticker"]
+                live_q = price_cache.get(t) if live else None
+                if live_q and live_q.get("change_percent") is not None:
+                    ch = live_q["change_percent"]
+                else:
+                    s = history_cache.get(t) if entry["id"] == "sp500" else lookup_series(t)
+                    ch = compute_return(s, 1) if s else None
+                changes[t] = round(ch, 2) if ch is not None else None
+    as_of = history_last_date(history_cache) if entry["id"] == "sp500" else index_history_through(entry)
+    data = {"index": entry["id"], "name": entry.get("name", entry["id"]), "as_of": as_of, "live": live,
+            "currency": entry.get("currency", ""), "hierarchy": hierarchy, "changes": changes}
+    _snapshot_cache[entry["id"]] = (version, now, data)
+    return data
+
+
 # ---------------------------------------------------------------- фоновые задачи: крипта, ETF, фундаментал
 
 def all_fundamental_symbols():
@@ -1899,6 +2184,8 @@ async def lifespan(_: FastAPI):
         asyncio.create_task(long_refresher())
     if FUNDAMENTALS_REFRESH:
         asyncio.create_task(fundamentals_refresher())
+    if SMARTMONEY_REFRESH:
+        asyncio.create_task(smartmoney_refresher())
     import push
     import apns
     sender = asyncio.create_task(push.sender_loop(sys.modules[__name__], PUSH_DB_PATH, NEWS_DB_PATH,

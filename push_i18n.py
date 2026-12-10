@@ -445,6 +445,10 @@ T = {'en': {'price_above': ('{ticker} is above {value}', '{ticker} trades at {pr
              'la_start': ('{name} 即時', '{name} 今日 {chg}')}}
 
 
+import push_i18n_events  # noqa: E402
+push_i18n_events.extend(T)  # earnings, ex_dividend, high52, low52, insider_buy
+
+
 def normalize_lang(lang):
     l = (lang or "en").replace("_", "-")
     for code in LANGS:
