@@ -62,8 +62,8 @@ class NetworkService: ObservableObject {
         return try JSONDecoder().decode(WorldOverview.self, from: data)
     }
 
-    func fetchMarketHierarchy(index: String? = nil) async throws -> [Sector] {
-        let data = try await fetchData(try apiURL("/api/v1/market-hierarchy", index: index))
+    func fetchMarketHierarchy(index: String? = nil, timeout: TimeInterval = 30) async throws -> [Sector] {
+        let data = try await fetchData(try apiURL("/api/v1/market-hierarchy", index: index), timeout: timeout)
         let sectors = try JSONDecoder().decode([Sector].self, from: data)
         return sectors
     }

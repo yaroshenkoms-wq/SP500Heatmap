@@ -6,6 +6,7 @@ struct SectorsHeatmapView: View {
     @ObservedObject var performanceStore: PerformanceStore
     @State private var selectedPeriod = "SC"
     @State private var showIndexPicker = false
+    @AppStorage("indexShowList") private var showList = false
     @EnvironmentObject private var indexStore: IndexStore
     @AppStorage(ColorMetric.storageKey) private var metricRaw = "change"
     @ObservedObject private var metrics = MetricStore.shared
@@ -128,12 +129,20 @@ struct SectorsHeatmapView: View {
                 }
                 .padding(.horizontal)
                 MetricPeriodRow(period: $selectedPeriod, metric: metricBinding, options: metricOptions)
-                MetricLegend(metric: metric)
+                if !showList { MetricLegend(metric: metric) }
+                HStack {
+                    MapListSwitch(showList: $showList)
+                    Spacer()
+                }
+                .padding(.horizontal)
                 ClosingPricesNote()
             }
             .padding(.top, 8)
             .background(Theme.bg)
-            
+
+            if showList {
+                IndexListView(sectors: sectors, change: { changePercent(for: $0) }, webSocketManager: webSocketManager)
+            } else {
             GeometryReader { geometry in
                 TreemapLayout(weights: sortedSectorStats.map { $0.weight }) {
                     ForEach(sortedSectorStats) { stat in
@@ -143,6 +152,7 @@ struct SectorsHeatmapView: View {
                     }
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height)
+            }
             }
         }
         .themeScreen()

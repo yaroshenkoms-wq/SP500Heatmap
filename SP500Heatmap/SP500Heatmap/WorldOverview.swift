@@ -1,12 +1,12 @@
 import SwiftUI
 
 // GET /api/v1/world-overview
-struct WorldOverview: Decodable {
+struct WorldOverview: Codable {
     let asOf: String?
     let regions: [WorldRegion]
 }
 
-struct WorldRegion: Decodable, Identifiable {
+struct WorldRegion: Codable, Identifiable {
     let id: String
     let indices: [WorldIndex]
 
@@ -27,7 +27,7 @@ struct WorldRegion: Decodable, Identifiable {
     }
 }
 
-struct WorldIndex: Decodable, Identifiable {
+struct WorldIndex: Codable, Identifiable {
     let id: String
     let name: String
     let country: String?
@@ -48,6 +48,11 @@ final class WorldStore: ObservableObject {
 
     @Published private(set) var overview: WorldOverview?
     @Published private(set) var didFinishFirstLoad = false
+    /// Если показан кэш: когда он был сохранён.
+    @Published private(set) var cachedAt: Date?
+    /// Последняя загрузка не удалась (нет связи или сервер не отвечает).
+    @Published private(set) var isOffline = false
+    static let cacheKey = "world_overview"
 
     var regions: [WorldRegion] {
         guard let overview else { return [] }
@@ -63,6 +68,13 @@ final class WorldStore: ObservableObject {
     // didFinishFirstLoad всегда становится true и экран загрузки не может зависнуть.
     func load() async {
         if let inFlight { await inFlight.value; return }
+        // Сразу показываем последний удачный ответ с диска, пока идёт обновление.
+        if overview == nil, let cached = DiskCache.load(WorldOverview.self, key: Self.cacheKey),
+           cached.value.regions.contains(where: { !$0.drawable.isEmpty }) {
+            overview = cached.value
+            cachedAt = cached.savedAt
+            didFinishFirstLoad = true
+        }
         let task = Task { await self.fetch() }
         inFlight = task
         await task.value
@@ -72,10 +84,19 @@ final class WorldStore: ObservableObject {
     private func fetch() async {
         do {
             let fetched = try await NetworkService.shared.fetchWorldOverview()
-            overview = fetched.regions.contains { !$0.drawable.isEmpty } ? fetched : nil
-            if let overview { WidgetBridge.publish(overview: overview) }
+            if fetched.regions.contains(where: { !$0.drawable.isEmpty }) {
+                overview = fetched
+                cachedAt = nil
+                DiskCache.save(fetched, key: Self.cacheKey)
+                WidgetBridge.publish(overview: fetched)
+            } else {
+                overview = nil
+            }
+            isOffline = false
         } catch {
-            // keep old value
+            // Оставляем прежние данные (память или диск); экран покажет «Нет связи, повторить».
+            isOffline = true
+            if overview != nil, cachedAt == nil { cachedAt = DiskCache.load(WorldOverview.self, key: Self.cacheKey)?.savedAt ?? Date() }
         }
         didFinishFirstLoad = true
     }

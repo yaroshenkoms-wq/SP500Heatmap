@@ -1,8 +1,9 @@
+import Combine
 import SwiftUI
 
 /// По какому показателю красить плитки карты.
 enum ColorMetric: String, CaseIterable, Identifiable {
-    case change, pe, ps, pb, divYield, range52, beta, revGrowth, relVolume
+    case change, pe, ps, pb, divYield, range52, beta, revGrowth, relVolume, smartMoney
 
     var id: String { rawValue }
     static let storageKey = "colorMetric"
@@ -18,6 +19,7 @@ enum ColorMetric: String, CaseIterable, Identifiable {
         case .beta: return "Beta"
         case .revGrowth: return "Revenue growth"
         case .relVolume: return "Relative volume"
+        case .smartMoney: return LocalizedStringKey(AppLanguage.string("Smart money", table: "Smart12"))
         }
     }
 
@@ -58,6 +60,8 @@ enum ColorMetric: String, CaseIterable, Identifiable {
         case .revGrowth:
             // −20 % и хуже — красный, +30 % и лучше — зелёный.
             return value < 0 ? max(-1, value / 20) : min(1, value / 30)
+        case .smartMoney:
+            return max(-1, min(1, value))
         case .relVolume:
             // 0,5× и меньше — серый, 3× и больше — самый яркий.
             return max(0, min(1, (value - 0.5) / 2.5))
@@ -82,6 +86,7 @@ enum ColorMetric: String, CaseIterable, Identifiable {
         case .beta: return formatDecimal(value, fractionDigits: 2)
         case .revGrowth: return formatPercent(value)
         case .relVolume: return formatDecimal(value, fractionDigits: 1) + "×"
+        case .smartMoney: return Self.smartScoreLabel(value)
         }
     }
 
@@ -92,6 +97,7 @@ enum ColorMetric: String, CaseIterable, Identifiable {
             return ("≤" + plain(first.0), "≥" + plain(last.0))
         }
         switch self {
+        case .smartMoney: return ("−1", "+1")
         case .divYield: return (formatPercent(0), "≥" + formatPercent(5))
         case .range52: return (format(0), format(1))
         case .revGrowth: return ("−20%", "+30%")
@@ -139,6 +145,7 @@ struct CompanyMetrics: Decodable {
         case .beta: return beta
         case .revGrowth: return revGrowth
         case .relVolume: return relVolume
+        case .smartMoney: return nil   // берётся из SmartMoneyStore
         }
     }
 
@@ -159,6 +166,13 @@ final class MetricStore: ObservableObject {
 
     @Published private(set) var data: [String: [String: CompanyMetrics]] = [:]
     private var loading: Set<String> = []
+    private let smart = SmartMoneyStore.shared
+    private var smartObserver: AnyCancellable?
+
+    private init() {
+        // Карты следят за MetricStore: пересобираем их, когда пришли данные «Умных денег».
+        smartObserver = smart.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
+    }
 
     func load(index: String) async {
         guard data[index] == nil, !loading.contains(index) else { return }
@@ -170,23 +184,35 @@ final class MetricStore: ObservableObject {
     }
 
     func available(for index: String) -> [ColorMetric] {
-        guard let all = data[index] else { return [.change] }
         var result: [ColorMetric] = [.change]
-        for m in ColorMetric.allCases where m != .change && all.values.contains(where: { $0.value(m) != nil }) {
-            result.append(m)
+        if let all = data[index] {
+            for m in ColorMetric.allCases where m != .change && m != .smartMoney && all.values.contains(where: { $0.value(m) != nil }) {
+                result.append(m)
+            }
         }
+        if SmartMoneyStore.supportedIndices.contains(index) { result.append(.smartMoney) }
         return result
     }
 
     /// Значение для одной компании.
     func value(_ metric: ColorMetric, ticker: String, index: String) -> Double? {
-        data[index]?[ticker]?.value(metric)
+        if metric == .smartMoney { return smart.score(ticker: ticker, index: index) }
+        return data[index]?[ticker]?.value(metric)
     }
 
     /// Значение для плитки сектора или подсектора: среднее по капитализации; для «цена к чему-то»
     /// (P/E, P/S, P/B) — гармоническое среднее (одна дорогая бумага не раздувает сектор).
     func aggregate(_ metric: ColorMetric, companies: [Company], index: String) -> Double? {
         var sum = 0.0, weight = 0.0
+        if metric == .smartMoney {
+            // Средний score по капитализации среди компаний, где данные есть; нет ни у одной — серый.
+            for c in companies {
+                guard let v = value(metric, ticker: c.ticker, index: index) else { continue }
+                sum += v * c.marketCap
+                weight += c.marketCap
+            }
+            return weight > 0 ? sum / weight : nil
+        }
         let harmonic = metric == .pe || metric == .ps || metric == .pb
         for c in companies {
             guard var v = value(metric, ticker: c.ticker, index: index) else { continue }
@@ -283,7 +309,9 @@ struct MetricLegend: View {
     let metric: ColorMetric
 
     var body: some View {
-        if metric != .change {
+        if metric == .smartMoney {
+            SmartMoneyLegend()
+        } else if metric != .change {
             let ends = metric.legendEnds
             HStack(spacing: 8) {
                 Text(verbatim: metric.legendReversed ? ends.high : ends.low)

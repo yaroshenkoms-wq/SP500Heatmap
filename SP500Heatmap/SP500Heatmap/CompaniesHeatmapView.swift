@@ -125,6 +125,11 @@ struct CompanyTile: View {
     let changePercent: Double?   // значение выбранного показателя (при «% change» — изменение)
     var metric: ColorMetric = .change
     var period: String? = nil
+    @ObservedObject private var smart = SmartMoneyStore.shared
+
+    private var showsInsiderBadge: Bool {
+        metric == .smartMoney && smart.item(ticker: company.ticker, index: IndexStore.shared.selectedId)?.hasInsiderBuys == true
+    }
 
     var body: some View {
         TileContainer {
@@ -145,6 +150,9 @@ struct CompanyTile: View {
             .padding(.horizontal, 2)
         }
         .background(metric.color(changePercent, period: period))
+        .overlay(alignment: .topTrailing) {
+            if showsInsiderBadge { InsiderBuyBadge().padding(2) }
+        }
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .padding(1)
     }

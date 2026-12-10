@@ -44,6 +44,16 @@ struct AlertsView: View {
 
     var body: some View {
         List {
+            Section {
+                NavigationLink { EventAlertsView() } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "calendar.badge.exclamationmark").foregroundColor(Theme.gold)
+                        Text("Event alerts", tableName: "Smart12")
+                            .font(Theme.ui(.subheadline, weight: .medium)).foregroundColor(Theme.text)
+                    }
+                }
+                .listRowBackground(Theme.panel)
+            }
             if shown.isEmpty {
                 Text("No active alerts.")
                     .font(Theme.ui(.subheadline))

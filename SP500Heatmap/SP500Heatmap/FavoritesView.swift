@@ -159,6 +159,7 @@ struct FavoritesView: View {
                 listChips
                 PeriodSwitchView(selectedPeriod: $period, availablePeriods: periods)
                 controlsRow(items)
+                if !items.isEmpty { UpcomingEventsSection(tickers: favorites.allItems.map(\.ticker)) }
             }
             .padding(.top, 8)
             .background(Theme.bg)
