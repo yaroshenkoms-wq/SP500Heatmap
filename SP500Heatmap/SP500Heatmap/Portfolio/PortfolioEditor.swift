@@ -24,6 +24,7 @@ struct TransactionEditor: View {
     @State private var autoPrice = ""
     @State private var currency = "USD"
     @State private var feeText = ""
+    @State private var taxText = ""
     @State private var showSearch = false
     @State private var confirmDelete = false
 
@@ -32,6 +33,7 @@ struct TransactionEditor: View {
     private var quantity: Double? { pfParse(quantityText) }
     private var price: Double? { pfParse(priceText) }
     private var fee: Double { pfParse(feeText) ?? 0 }
+    private var tax: Double { type == .dividend ? (pfParse(taxText) ?? 0) : 0 }
 
     /// Сколько акций было на руках на выбранную дату (без этой сделки) — для проверки продажи.
     private var held: Double {
@@ -44,6 +46,7 @@ struct TransactionEditor: View {
         guard let q = quantity, q > 0 else { return AppLanguage.string("Enter a quantity above zero.") }
         guard let p = price, p >= 0 else { return AppLanguage.string("Enter a price.") }
         if !feeText.trimmingCharacters(in: .whitespaces).isEmpty, pfParse(feeText) == nil { return AppLanguage.string("Fee must be a number.") }
+        if type == .dividend, !taxText.trimmingCharacters(in: .whitespaces).isEmpty, pfParse(taxText) == nil { return p12("Tax must be a number.") }
         if type == .sell, q > held + 1e-9 { return pfText("You only held %@ on that date.", pfQuantity(held)) }
         return nil
     }
@@ -81,6 +84,7 @@ struct TransactionEditor: View {
                         ForEach(Self.currencies, id: \.self) { Text(verbatim: $0).tag($0) }
                     }
                     field("Fee", $feeText, id: "txFee")
+                    if type == .dividend { field("Dividend tax withheld", $taxText, id: "txTax", p12: true) }
                 } footer: {
                     if let e = error, !quantityText.isEmpty { Text(verbatim: e).foregroundColor(Theme.danger) }
                     else if prefilling { Text("Looking up the price for that date…") }
@@ -118,9 +122,9 @@ struct TransactionEditor: View {
         .task(id: prefillKey) { await prefillPrice() }
     }
 
-    private func field(_ title: LocalizedStringKey, _ text: Binding<String>, id: String, onEdit: (() -> Void)? = nil) -> some View {
+    private func field(_ title: LocalizedStringKey, _ text: Binding<String>, id: String, p12 usesP12: Bool = false, onEdit: (() -> Void)? = nil) -> some View {
         HStack {
-            Text(title)
+            if usesP12 { Text(p12: title) } else { Text(title) }
             Spacer()
             TextField("0", text: text)
                 .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
@@ -136,6 +140,7 @@ struct TransactionEditor: View {
             quantityText = String(e.quantity)
             priceText = String(e.price); priceEdited = true
             currency = e.currency; feeText = e.fee == 0 ? "" : String(e.fee)
+            taxText = e.tax == 0 ? "" : String(e.tax)
             name = market.entry(e.ticker)?.n ?? ""
         } else if let t = presetTicker, let entry = market.entry(t) {
             pick(entry)
@@ -170,7 +175,7 @@ struct TransactionEditor: View {
     private func save() {
         guard let q = quantity, let p = price else { return }
         let t = MyPortfolio.Transaction(id: existing?.id ?? UUID(), ticker: ticker.uppercased(), indexId: indexId, type: type,
-                                        date: date, quantity: q, price: p, currency: currency, fee: fee)
+                                        date: date, quantity: q, price: p, currency: currency, fee: fee, tax: tax, ref: existing?.ref ?? "")
         store.upsert(t, in: portfolio.id)
         dismiss()
     }

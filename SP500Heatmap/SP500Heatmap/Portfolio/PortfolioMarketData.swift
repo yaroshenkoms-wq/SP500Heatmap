@@ -84,6 +84,9 @@ final class PfMarketData: ObservableObject {
         write(merged, "catalog.json")
     }
 
+    /// Дневные закрытия, уже загруженные для портфеля (nil — ещё не загружены).
+    func closes(_ ticker: String) -> [DailyClose]? { histories[ticker + "|"] }
+
     func entry(_ ticker: String) -> PfCatalogEntry? { catalog.first { $0.t == ticker } }
 
     func search(_ query: String, limit: Int = 40) -> [PfCatalogEntry] {

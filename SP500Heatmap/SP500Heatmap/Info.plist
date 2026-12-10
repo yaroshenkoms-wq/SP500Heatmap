@@ -44,5 +44,22 @@
 		<string>Geist-SemiBold.ttf</string>
 		<string>InstrumentSerif-Regular.ttf</string>
 	</array>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Protects your portfolios: Face ID unlocks the Portfolio tab.</string>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>CSV file</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.comma-separated-values-text</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

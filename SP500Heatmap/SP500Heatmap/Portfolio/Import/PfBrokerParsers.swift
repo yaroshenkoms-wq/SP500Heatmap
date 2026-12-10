@@ -218,13 +218,14 @@ enum PfDegiroParser: PfBrokerParser {
         for (n, f) in t.rows.enumerated() where n > hi {
             let desc = PfTable.normalize(f[safe: h.col("descripcion", "description", "omschrijving", "beschreibung")])
             guard desc.contains("dividend") || desc.contains("dividendo") else { continue }
-            guard let day = PfDates.day(f[safe: dateCol], order: order), let amount = PfNumber.parse(f[safe: changeCol]) else {
+            // В выгрузке под заголовком «Variación» стоит валюта, а сумма — в безымянной колонке справа.
+            guard let day = PfDates.day(f[safe: dateCol], order: order), let amount = PfNumber.parse(f[safe: changeCol.map { $0 + 1 }]) else {
                 draft.skipped.append((n + 1, "unreadable")); continue
             }
             let isin = f[safe: h.col("isin")]
             let isTax = desc.contains("belasting") || desc.contains("tax") || desc.contains("retencion") || desc.contains("impuesto") || desc.contains("steuer")
             if isTax { taxes.append(("\(isin)|\(day)", amount)); continue }
-            let currency = changeCol.map { f[safe: $0 - 1] }.flatMap { $0.count == 3 ? $0.uppercased() : nil }
+            let currency = changeCol.map { f[safe: $0] }.flatMap { $0.count == 3 ? $0.uppercased() : nil }
             draft.rows.append(PfImportRow(line: n + 1, type: .dividend, day: day, isin: isin,
                                           name: f[safe: h.col("producto", "product", "produkt")], quantity: 1, price: abs(amount),
                                           currency: currency))
@@ -555,13 +556,13 @@ struct PfColumnMapping: Equatable {
         var m = PfColumnMapping()
         m.date = h.col("date", "fecha", "datum", "data", "trade date", "time", "datetime")
         m.type = h.col("type", "tipo", "typ", "action", "side", "operation", "operacion", "buy/sell", "transaction")
-        m.symbol = h.col("symbol", "ticker", "simbolo", "instrument", "code")
+        m.symbol = h.col("symbol", "ticker", "simbolo", "instrument", "code", "valor", "wertpapier", "titre", "titolo")
         m.isin = h.col("isin")
         m.name = h.col("name", "product", "producto", "produkt", "security", "description", "descripcion", "nombre")
         m.quantity = h.col("quantity", "qty", "shares", "units", "cantidad", "numero", "anzahl", "stuck", "quantite", "quantita", "amount of shares")
         m.price = h.col("price", "precio", "kurs", "prix", "prezzo")
         m.amount = h.col("total", "amount", "importe", "betrag", "montant", "importo", "value")
-        m.currency = h.col("currency", "moneda", "wahrung", "devise", "valuta")
+        m.currency = h.col("currency", "moneda", "divisa", "wahrung", "devise", "valuta")
         m.fee = h.col("fee", "commission", "comision", "gebuhr", "frais", "costes", "costs")
         m.tax = h.col("withholding", "tax", "impuesto", "steuer", "retencion")
         m.ref = h.col("order id", "transaction id", "trade id", "reference")
@@ -622,6 +623,9 @@ enum PfImporters {
         PfIBKRParser.self, PfTradeRepublicParser.self, PfDegiroParser.self, PfEToroParser.self, PfRevolutParser.self,
         PfXTBParser.self, PfSchwabParser.self, PfFidelityParser.self, PfRobinhoodParser.self, PfYahooParser.self
     ]
+
+    struct Choice: Identifiable { let id: String; let title: String }
+    static var choices: [Choice] { parsers.map { Choice(id: $0.id, title: $0.title) } }
 
     static func parser(id: String) -> (any PfBrokerParser.Type)? { parsers.first { $0.id == id } }
 
