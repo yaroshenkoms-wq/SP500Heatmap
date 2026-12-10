@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 
-CACHE_SECONDS = 15 * 60
+CACHE_SECONDS = 2 * 3600  # реже к Yahoo (10.12.2026: было 15 мин)
 MARKET_SYMBOLS = ["^GSPC", "^IXIC", "^DJI"]
 RSS_FEEDS = {
     "es": [

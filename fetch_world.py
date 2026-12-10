@@ -109,6 +109,8 @@ def chunked(seq, size):
 
 
 def default_download(symbols):
+    import sources
+    sources.require("yahoo")
     import yfinance as yf
     return yf.download(symbols, period="1y", interval="1d", group_by="ticker",
                        auto_adjust=True, progress=False, threads=True)

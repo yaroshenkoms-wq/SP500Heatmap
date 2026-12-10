@@ -67,6 +67,8 @@ def chunked(seq, size):
 
 
 def main():
+    import sources
+    sources.require("yahoo")
     tickers = load_tickers()
     print(f"Тикеров к загрузке: {len(tickers)}")
 

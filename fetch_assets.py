@@ -303,6 +303,8 @@ def etf_rows(aum=None):
 
 
 def default_etf_info(symbol):
+    import sources
+    sources.require("yahoo")
     import yfinance as yf
     return yf.Ticker(symbol).info
 

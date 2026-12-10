@@ -65,12 +65,12 @@ class TestOhlc:
     def test_ttl_and_stale_fallback(self, tmp_path):
         db = str(tmp_path / "c.db")
         ohlc.build_ohlc("X", "1y", "X", db_path=db, fetcher=lambda *a: (frame(), "USD"), now=1000)
-        assert ohlc.get_cached(db, "X", "1y", now=1000 + 6 * 3600 - 1) is not None
-        assert ohlc.get_cached(db, "X", "1y", now=1000 + 6 * 3600 + 1) is None
+        assert ohlc.get_cached(db, "X", "1y", now=1000 + 24 * 3600 - 1) is not None
+        assert ohlc.get_cached(db, "X", "1y", now=1000 + 24 * 3600 + 1) is None
 
         def boom(*a):
             raise RuntimeError("x")
-        stale = ohlc.build_ohlc("X", "1y", "X", db_path=db, fetcher=boom, now=1000 + 10 * 3600)
+        stale = ohlc.build_ohlc("X", "1y", "X", db_path=db, fetcher=boom, now=1000 + 30 * 3600)
         assert stale["bars"]  # Yahoo упал — отдаём просроченное
         assert ohlc.get_cached(db, "W", "10y", now=1) is None
         ohlc.build_ohlc("W", "10y", "W", db_path=db, fetcher=lambda *a: (frame(weekly=True), None), now=1000)

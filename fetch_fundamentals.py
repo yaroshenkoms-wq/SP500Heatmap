@@ -24,7 +24,7 @@ BASE_DIR = Path(__file__).resolve().parent
 DB_PATH = str(BASE_DIR / "fundamentals.db")
 THROTTLE_SECONDS = 1.2
 STALE_SECONDS = 7 * 86400
-COMPANY_CACHE_SECONDS = 6 * 3600
+COMPANY_CACHE_SECONDS = 24 * 3600  # реже к Yahoo (10.12.2026: было 6 ч)
 NEWS_LIMIT = 8
 
 _US_CLASS_SHARE = re.compile(r"^[A-Z]{1,5}\.[A-Z]$")
@@ -130,11 +130,15 @@ def parse_info(info, now=None):
 
 
 def default_info_fetcher(ysym):
+    import sources
+    sources.require("yahoo")
     import yfinance as yf
     return yf.Ticker(ysym).info
 
 
 def default_news_fetcher(ysym):
+    import sources
+    sources.require("yahoo")
     import yfinance as yf
     return yf.Ticker(ysym).news
 

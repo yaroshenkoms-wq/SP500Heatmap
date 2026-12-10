@@ -141,12 +141,18 @@ struct CompanyDetailView: View {
                         smartMoneySection
                         newsSection
                     }
-                    if isCrypto {
-                        CoinLoreAttribution()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal)
-                            .padding(.top, 4)
+                    Group {
+                        if isCrypto {
+                            CoinLoreAttribution()
+                        } else {
+                            Text(cx("data.thirdParty"))
+                                .font(Theme.ui(.caption2))
+                                .foregroundColor(Theme.muted)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.top, 4)
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 24)

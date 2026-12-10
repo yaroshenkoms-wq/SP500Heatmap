@@ -79,6 +79,8 @@ def chunked(seq, size):
 
 
 def default_download(symbols):
+    import sources
+    sources.require("yahoo")
     import yfinance as yf
     start = (date.today() - timedelta(days=int(365.25 * LONG_YEARS))).isoformat()
     return yf.download(symbols, start=start, interval="1wk", group_by="ticker",

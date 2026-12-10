@@ -42,7 +42,8 @@ struct AboutView: View {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Data sources").font(Theme.ui(.subheadline, weight: .medium)).foregroundColor(Theme.text)
-                    Text(verbatim: "Finnhub · CoinLore · alternative.me").font(Theme.ui(.footnote)).foregroundColor(Theme.gold)
+                    Text(cx("data.thirdParty")).font(Theme.ui(.footnote)).foregroundColor(Theme.gold)
+                    Text(verbatim: "\(cx("data.crypto")): CoinLore · alternative.me").font(Theme.ui(.caption)).foregroundColor(Theme.muted)
                     Text("Company filings (13F) of famous investors come from public SEC data.")
                         .font(Theme.ui(.caption)).foregroundColor(Theme.muted)
                     Text("Prices may be delayed. This app is for information only and is not investment advice.")

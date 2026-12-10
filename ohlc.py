@@ -13,8 +13,8 @@ DB_PATH = str(BASE_DIR / "ohlc_cache.db")
 
 # range -> (period Yahoo, interval, TTL секунд)
 RANGES = {
-    "1m": ("1mo", "1d", 6 * 3600), "3m": ("3mo", "1d", 6 * 3600), "6m": ("6mo", "1d", 6 * 3600),
-    "1y": ("1y", "1d", 6 * 3600), "3y": ("3y", "1wk", 3 * 86400), "5y": ("5y", "1wk", 3 * 86400),
+    "1m": ("1mo", "1d", 24 * 3600), "3m": ("3mo", "1d", 24 * 3600), "6m": ("6mo", "1d", 24 * 3600),
+    "1y": ("1y", "1d", 24 * 3600), "3y": ("3y", "1wk", 3 * 86400), "5y": ("5y", "1wk", 3 * 86400),
     "10y": ("10y", "1wk", 3 * 86400),
 }
 
@@ -58,6 +58,8 @@ def put_cached(db_path, ticker, rng, payload, now=None):
 
 def default_fetcher(ysym, period, interval):
     """(DataFrame Open/High/Low/Close/Volume, валюта или None)."""
+    import sources
+    sources.require("yahoo")
     import yfinance as yf
     t = yf.Ticker(ysym)
     df = t.history(period=period, interval=interval, auto_adjust=True)

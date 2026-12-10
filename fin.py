@@ -48,6 +48,8 @@ def _round(v, nd=4):
 
 def default_fetcher(ysym):
     """6 отчётов + info одной компании (7 запросов Yahoo). Возвращает словарь DataFrame/dict."""
+    import sources
+    sources.require("yahoo")
     import yfinance as yf
     t = yf.Ticker(ysym)
     return {"income_a": t.income_stmt, "income_q": t.quarterly_income_stmt,

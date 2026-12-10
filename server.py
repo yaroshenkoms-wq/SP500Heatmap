@@ -31,7 +31,15 @@ MOCK_MODE = os.getenv("MOCK_MODE", "true").strip().lower() in ("1", "true", "yes
 FINNHUB_API_KEY = os.getenv("FINNHUB_API_KEY")
 FINNHUB_WEBSOCKET_URL = os.getenv("FINNHUB_WEBSOCKET_URL", "wss://ws.finnhub.io")
 
-# Откуда сервер сам подтягивает свежий history.db (его каждый день обновляет GitHub Action),
+# Где берётся history.db (закрытия S&P 500). С 10.12.2026 по умолчанию "local": сервер сам запускает
+# fetch_history.py по расписанию (HISTORY_SLOTS_UTC). Раньше файл собирал GitHub Action и клал в открытый
+# репозиторий. "url" — старый способ, скачивание.
+HISTORY_SOURCE = os.getenv("HISTORY_SOURCE", "local").strip().lower()
+# (дни недели UTC, час UTC): вечером после закрытия США и утром следующего дня — Yahoo ночью часто отдаёт
+# последнюю сделку вместо окончательного закрытия, утренний проход её исправляет.
+HISTORY_SLOTS_UTC = [({0, 1, 2, 3, 4}, 22), ({1, 2, 3, 4, 5}, 10)]
+HISTORY_LOCAL_CHECK_SECONDS = 600
+# Откуда сервер сам подтягивает свежий history.db при HISTORY_SOURCE=url,
 # чтобы данные не зависели от того, пересобрал ли Render сервис после пуша.
 # Пустая строка отключает автообновление — тогда используется только файл из образа.
 HISTORY_DB_URL = os.getenv(
@@ -75,7 +83,7 @@ FUNDAMENTALS_NIGHT_HOURS_UTC = (1, 7)  # [с, до)
 FUNDAMENTALS_CHECK_SECONDS = 600
 # Крипта 24/7: состав и закрытия раз в ~6 часов (CRYPTO_REFRESH=0 выключает)
 CRYPTO_REFRESH = os.getenv("CRYPTO_REFRESH", "1").strip().lower() not in ("0", "false", "no", "")
-CRYPTO_REFRESH_SECONDS = int(os.getenv("CRYPTO_REFRESH_SECONDS", str(6 * 3600)))
+CRYPTO_REFRESH_SECONDS = int(os.getenv("CRYPTO_REFRESH_SECONDS", str(24 * 3600)))  # закрытия Yahoo раз в сутки; живая цена — CoinLore
 # Живая цена крипты (CoinLore) раз в минуту: сегодняшняя свеча и капитализация (CRYPTO_LIVE=0 выключает)
 CRYPTO_LIVE = os.getenv("CRYPTO_LIVE", "1").strip().lower() not in ("0", "false", "no", "")
 CRYPTO_LIVE_SECONDS = max(30, int(os.getenv("CRYPTO_LIVE_SECONDS", "60")))
@@ -199,6 +207,45 @@ async def history_refresher():
         except Exception as e:
             print(f"⚠️ Не удалось обновить history.db: {e}")
         await asyncio.sleep(HISTORY_REFRESH_SECONDS)
+
+
+def history_slot_due(now_utc, db_mtime):
+    """Пора ли запускать fetch_history: прошёл слот HISTORY_SLOTS_UTC сегодняшнего дня, а файл собран раньше него.
+    Нет файла или он старше 4 суток — сразу. now_utc — aware datetime (UTC), db_mtime — время файла или None."""
+    if db_mtime is None or now_utc.timestamp() - db_mtime > 4 * 86400:
+        return True
+    for days, hour in HISTORY_SLOTS_UTC:
+        if now_utc.weekday() in days and now_utc.hour >= hour:
+            slot = now_utc.replace(hour=hour, minute=0, second=0, microsecond=0)
+            if db_mtime < slot.timestamp():
+                return True
+    return False
+
+
+def run_local_history():
+    """fetch_history.py отдельным процессом (память освобождается после прохода). Пишет history.db рядом с сервером."""
+    import subprocess
+    import sources
+    sources.require("yahoo")
+    r = subprocess.run([sys.executable, os.path.join(BASE_DIR, "fetch_history.py")], cwd=BASE_DIR,
+                       capture_output=True, text=True, timeout=3600)
+    tail = (r.stdout or "").strip().splitlines()[-2:]
+    print(f"📈 fetch_history: код {r.returncode}; {' | '.join(tail)}")
+    if r.returncode != 0:
+        raise RuntimeError((r.stderr or "")[-500:])
+
+
+async def local_history_refresher():
+    while True:
+        try:
+            mtime = os.path.getmtime(DB_PATH) if os.path.exists(DB_PATH) else None
+            if history_slot_due(datetime.now(ZoneInfo("UTC")), mtime):
+                await asyncio.to_thread(run_local_history)
+                load_history()
+                seed_prices_from_history()
+        except Exception as e:
+            print(f"⚠️ Не удалось собрать history.db на сервере: {e}")
+        await asyncio.sleep(HISTORY_LOCAL_CHECK_SECONDS)
 
 
 def compute_return(series, trading_days_back):
@@ -2142,6 +2189,10 @@ async def finnhub_listener():
     ограничивать число одновременных подписок — тикеры, на которые подписаться
     не удалось, просто останутся на последней известной цене закрытия.
     """
+    import sources
+    if not sources.enabled("finnhub"):
+        print("⚠️ Finnhub выключен (DISABLED_SOURCES) — отдаём последние цены закрытия")
+        return
     if not FINNHUB_API_KEY:
         print("⚠️ FINNHUB_API_KEY не задан — живые цены недоступны, отдаём последние цены закрытия")
         return
@@ -2236,7 +2287,9 @@ async def lifespan(_: FastAPI):
         print("📡 MOCK_MODE=false — подключаемся к Finnhub за реальными live-котировками")
         asyncio.create_task(finnhub_listener())
 
-    if HISTORY_DB_URL:
+    if HISTORY_SOURCE == "local":
+        asyncio.create_task(local_history_refresher())
+    elif HISTORY_DB_URL:
         asyncio.create_task(history_refresher())
     if FX_STARTUP_REFRESH:
         asyncio.create_task(fx_startup_refresher())

@@ -25,6 +25,8 @@ UA = {"User-Agent": "sp500heatmap-server", "Accept": "application/json"}
 
 
 def _get(url, timeout=20):
+    import sources
+    sources.require("alternative" if "alternative.me" in url else "coinlore")
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())
