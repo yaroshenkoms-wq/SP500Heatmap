@@ -83,7 +83,8 @@ struct PfSummary: Equatable {
     var todayPct = 0.0
     var unrealized = 0.0
     var realized = 0.0
-    var dividends = 0.0
+    var dividends = 0.0         // чистые (после удержанного налога)
+    var withholding = 0.0       // удержано налогов с дивидендов (в базовой валюте)
     var expectedAnnualDividends = 0.0
     var missingPrices = 0
     var missingFX = false
@@ -107,12 +108,6 @@ struct PfSlice: Identifiable, Equatable {
 // MARK: Расчёт
 
 enum PfCalc {
-    private struct Lot {
-        var qty: Double
-        var costBase: Double
-        var costLocal: Double
-    }
-
     /// Сделки по дням; в один день покупки раньше продаж.
     static func ordered(_ txns: [MyPortfolio.Transaction]) -> [MyPortfolio.Transaction] {
         func rank(_ t: PfTxType) -> Int { t == .buy ? 0 : (t == .dividend ? 1 : 2) }
@@ -133,70 +128,35 @@ enum PfCalc {
     }
 
     static func compute(transactions: [MyPortfolio.Transaction], base: PfBase, fx: PfFX,
-                        quotes: [String: PfQuote], meta: [String: PfMeta]) -> PfResult {
+                        quotes: [String: PfQuote], meta: [String: PfMeta],
+                        method: PfLotMethod = .fifo) -> PfResult {
         let baseCode = base.rawValue
-        var lots: [String: [Lot]] = [:]
-        var realized: [String: Double] = [:]
-        var dividends: [String: Double] = [:]
         var indexOf: [String: String] = [:]
         var txnCurrency: [String: String] = [:]
-        var summary = PfSummary()
-
-        func toBase(_ amount: Double, _ cur: String, _ day: String) -> Double {
-            if let v = fx.convert(amount, from: cur, to: baseCode, on: day) { return v }
-            summary.missingFX = true
-            return amount
-        }
-
         for t in ordered(transactions) {
             if !t.indexId.isEmpty { indexOf[t.ticker] = t.indexId }
             txnCurrency[t.ticker] = t.currency
-            let quoteCur = meta[t.ticker]?.quoteCurrency ?? quotes[t.ticker]?.currency ?? t.currency
-            switch t.type {
-            case .buy:
-                let cost = t.gross + t.fee
-                let costBase = toBase(cost, t.currency, t.day)
-                let local = fx.convert(cost, from: t.currency, to: quoteCur, on: t.day) ?? cost
-                lots[t.ticker, default: []].append(Lot(qty: t.quantity, costBase: costBase, costLocal: local))
-                summary.invested += costBase
-            case .sell:
-                var remaining = t.quantity
-                var consumedCost = 0.0
-                var consumedQty = 0.0
-                var list = lots[t.ticker] ?? []
-                while remaining > 1e-12, !list.isEmpty {
-                    let take = min(remaining, list[0].qty)
-                    let share = take / list[0].qty
-                    consumedCost += list[0].costBase * share
-                    list[0].costBase -= list[0].costBase * share
-                    list[0].costLocal -= list[0].costLocal * share
-                    list[0].qty -= take
-                    remaining -= take
-                    consumedQty += take
-                    if list[0].qty <= 1e-12 { list.removeFirst() }
-                }
-                lots[t.ticker] = list
-                guard t.quantity > 0, consumedQty > 0 else { continue }
-                // Продать больше, чем есть, нельзя: считаем только проданную часть.
-                let proceeds = toBase(t.gross - t.fee, t.currency, t.day) * (consumedQty / t.quantity)
-                realized[t.ticker, default: 0] += proceeds - consumedCost
-            case .dividend:
-                dividends[t.ticker, default: 0] += toBase(t.gross - t.fee, t.currency, t.day)
-            }
         }
+        func quoteCurrency(_ ticker: String) -> String? { meta[ticker]?.quoteCurrency ?? quotes[ticker]?.currency }
+        let ledger = PfLedger.build(transactions: transactions, method: method, base: base, fx: fx, quoteCurrency: quoteCurrency)
+        var summary = PfSummary()
+        summary.invested = ledger.invested
+        summary.missingFX = ledger.missingFX
 
+        var byTicker: [String: [PfOpenLot]] = [:]
+        for l in ledger.openLots { byTicker[l.ticker, default: []].append(l) }
         var holdings: [PfHolding] = []
-        for (ticker, list) in lots {
-            let qty = list.reduce(0) { $0 + $1.qty }
+        for (ticker, list) in byTicker {
+            let qty = list.reduce(0) { $0 + $1.quantity }
             guard qty > 1e-9 else { continue }
             let costBase = list.reduce(0) { $0 + $1.costBase }
-            let costLocal = list.reduce(0) { $0 + $1.costLocal }
+            let costLocal = list.reduce(0) { $0 + $1.costQuote }
             let m = meta[ticker]
             let quote = quotes[ticker]
             let quoteCur = m?.quoteCurrency ?? quote?.currency ?? txnCurrency[ticker] ?? baseCode
             var h = PfHolding(ticker: ticker, indexId: indexOf[ticker] ?? "", name: m?.name ?? "", quantity: qty,
                               quoteCurrency: quoteCur, avgCost: costLocal / qty, costBase: costBase,
-                              realized: realized[ticker] ?? 0, dividends: dividends[ticker] ?? 0,
+                              realized: ledger.realizedBase(of: ticker), dividends: ledger.dividendsNetBase(of: ticker),
                               sector: m?.sector, country: m?.country)
             if let quote, let v = fx.convert(quote.last * qty, from: quoteCur, to: baseCode, on: PfFX.latestDay) {
                 h.last = quote.last
@@ -215,8 +175,9 @@ enum PfCalc {
         }
 
         // Закрытые позиции: в итог входит их реализованный результат и дивиденды.
-        summary.realized = realized.values.reduce(0, +)
-        summary.dividends = dividends.values.reduce(0, +)
+        summary.realized = ledger.realizedBase()
+        summary.dividends = ledger.dividendsNetBase()
+        summary.withholding = ledger.withholdingBase()
 
         for h in holdings {
             guard let v = h.value else { continue }
@@ -229,6 +190,43 @@ enum PfCalc {
         let prevValue = summary.value - summary.todayChange
         summary.todayPct = prevValue > 0 ? summary.todayChange / prevValue * 100 : 0
 
+        for i in holdings.indices {
+            holdings[i].weight = summary.value > 0 ? (holdings[i].value ?? 0) / summary.value * 100 : 0
+        }
+        holdings.sort { ($0.value ?? 0) > ($1.value ?? 0) }
+        return PfResult(holdings: holdings, summary: summary)
+    }
+
+    /// Складывает результаты нескольких портфелей, посчитанные в ОДНОЙ базовой валюте («все портфели вместе»).
+    /// Позиции с одним тикером объединяются: количество и себестоимость суммируются.
+    static func combine(_ results: [PfResult]) -> PfResult {
+        var summary = PfSummary()
+        var byTicker: [String: PfHolding] = [:]
+        for r in results {
+            let s = r.summary
+            summary.value += s.value; summary.cost += s.cost; summary.invested += s.invested
+            summary.todayChange += s.todayChange; summary.unrealized += s.unrealized
+            summary.realized += s.realized; summary.dividends += s.dividends; summary.withholding += s.withholding
+            summary.expectedAnnualDividends += s.expectedAnnualDividends
+            summary.missingPrices += s.missingPrices
+            summary.missingFX = summary.missingFX || s.missingFX
+            for h in r.holdings {
+                guard var m = byTicker[h.ticker] else { byTicker[h.ticker] = h; continue }
+                let q = m.quantity + h.quantity
+                m.avgCost = q > 0 ? (m.avgCost * m.quantity + h.avgCost * h.quantity) / q : 0
+                m.quantity = q
+                m.costBase += h.costBase
+                m.realized += h.realized; m.dividends += h.dividends
+                m.value = (m.value == nil && h.value == nil) ? nil : (m.value ?? 0) + (h.value ?? 0)
+                m.unrealized = (m.unrealized == nil && h.unrealized == nil) ? nil : (m.unrealized ?? 0) + (h.unrealized ?? 0)
+                m.unrealizedPct = m.costBase > 0 ? m.unrealized.map { $0 / m.costBase * 100 } : nil
+                m.todayChange = (m.todayChange == nil && h.todayChange == nil) ? nil : (m.todayChange ?? 0) + (h.todayChange ?? 0)
+                byTicker[h.ticker] = m
+            }
+        }
+        let prevValue = summary.value - summary.todayChange
+        summary.todayPct = prevValue > 0 ? summary.todayChange / prevValue * 100 : 0
+        var holdings = Array(byTicker.values)
         for i in holdings.indices {
             holdings[i].weight = summary.value > 0 ? (holdings[i].value ?? 0) / summary.value * 100 : 0
         }
@@ -333,7 +331,7 @@ enum PfPerformance {
 // MARK: CSV
 
 enum PfCSV {
-    static let header = "date,type,ticker,quantity,price,currency,fee,index"
+    static let header = "date,type,ticker,quantity,price,currency,fee,index,tax"
 
     private static func number(_ v: Double) -> String {
         var s = String(format: "%.8f", v)
@@ -350,7 +348,7 @@ enum PfCSV {
         var lines = [header]
         for t in PfCalc.ordered(txns) {
             lines.append([t.day, t.type.rawValue, field(t.ticker), number(t.quantity), number(t.price),
-                          t.currency, number(t.fee), field(t.indexId)].joined(separator: ","))
+                          t.currency, number(t.fee), field(t.indexId), number(t.tax)].joined(separator: ","))
         }
         return lines.joined(separator: "\n") + "\n"
     }
@@ -376,7 +374,7 @@ enum PfCSV {
         return out.map { $0.trimmingCharacters(in: .whitespaces) }
     }
 
-    /// Колонки: date,type,ticker,quantity,price,currency,fee[,index]. Заголовок необязателен.
+    /// Колонки: date,type,ticker,quantity,price,currency,fee[,index[,tax]]. Заголовок необязателен.
     /// Возвращает сделки и номера строк (с 1), которые не удалось прочитать.
     static func parse(_ text: String) -> (transactions: [MyPortfolio.Transaction], badLines: [Int]) {
         var txns: [MyPortfolio.Transaction] = []
@@ -394,8 +392,9 @@ enum PfCSV {
             }
             let fee = f.count > 6 ? (Double(f[6]) ?? (f[6].isEmpty ? 0 : -1)) : 0
             if fee < 0 { bad.append(n + 1); continue }
+            let tax = f.count > 8 ? (Double(f[8]) ?? 0) : 0
             txns.append(.init(ticker: f[2].uppercased(), indexId: f.count > 7 ? f[7] : "", type: type, date: date,
-                              quantity: q, price: p, currency: f[5].uppercased(), fee: fee))
+                              quantity: q, price: p, currency: f[5].uppercased(), fee: fee, tax: tax))
         }
         return (txns, bad)
     }
