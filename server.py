@@ -32,8 +32,7 @@ FINNHUB_API_KEY = os.getenv("FINNHUB_API_KEY")
 FINNHUB_WEBSOCKET_URL = os.getenv("FINNHUB_WEBSOCKET_URL", "wss://ws.finnhub.io")
 
 # Где берётся history.db (закрытия S&P 500). С 10.12.2026 по умолчанию "local": сервер сам запускает
-# fetch_history.py по расписанию (HISTORY_SLOTS_UTC). Раньше файл собирал GitHub Action и клал в открытый
-# репозиторий. "url" — старый способ, скачивание.
+# fetch_history.py по расписанию (HISTORY_SLOTS_UTC). "url" — старый способ, скачивание по HISTORY_DB_URL.
 HISTORY_SOURCE = os.getenv("HISTORY_SOURCE", "local").strip().lower()
 # (дни недели UTC, час UTC): вечером после закрытия США и утром следующего дня — Yahoo ночью часто отдаёт
 # последнюю сделку вместо окончательного закрытия, утренний проход её исправляет.
