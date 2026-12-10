@@ -147,11 +147,17 @@ struct PfStoreV2Tests {
         // Огромный портфель со случайными числами (плохо сжимается): точно больше бюджета.
         var big = store.create(name: "Huge", base: .USD)
         var rng = SystemRandomNumberGenerator()
-        big.transactions = (0..<60_000).map { i in
-            Tx(ticker: "T\(Int.random(in: 0..<9_999_999, using: &rng))", indexId: "", type: .buy,
-               date: PfDay.date("2024-01-01")!.addingTimeInterval(Double(i % 300) * 86400),
-               quantity: Double.random(in: 1...1000, using: &rng), price: Double.random(in: 1...900, using: &rng), currency: "USD")
+        let origin = PfDay.date("2024-01-01")!
+        var many: [Tx] = []
+        many.reserveCapacity(60_000)
+        for i in 0..<60_000 {
+            let ticker = "T\(Int.random(in: 0..<9_999_999, using: &rng))"
+            let date = origin.addingTimeInterval(Double(i % 300) * 86400)
+            let qty = Double.random(in: 1...1000, using: &rng)
+            let price = Double.random(in: 1...900, using: &rng)
+            many.append(Tx(ticker: ticker, indexId: "", type: .buy, date: date, quantity: qty, price: price, currency: "USD"))
         }
+        big.transactions = many
         store.update(big)
         #expect(store.cloudSkipped && store.skippedIds == [big.id])
         #expect(cloud.totalBytes <= MyPortfolioStore.cloudBudget)
@@ -167,9 +173,15 @@ struct PfStoreV2Tests {
 
     @Test func compressionKeepsTypicalPortfolioFarUnderOneMegabyte() throws {
         // 5 000 сделок — очень большой личный портфель.
-        let txns = (0..<5_000).map { i in
-            Tx(ticker: ["AAPL", "MSFT", "SAN.MC", "NVDA"][i % 4], indexId: "sp500", type: i % 7 == 0 ? .sell : .buy,
-               date: PfDay.date("2020-01-01")!.addingTimeInterval(Double(i % 1500) * 86400), quantity: Double(1 + i % 20), price: 50 + Double(i % 300) / 3, currency: "USD", fee: 1)
+        let tickers = ["AAPL", "MSFT", "SAN.MC", "NVDA"]
+        let start = PfDay.date("2020-01-01")!
+        var txns: [Tx] = []
+        for i in 0..<5_000 {
+            let kind: PfTxType = i % 7 == 0 ? .sell : .buy
+            let date = start.addingTimeInterval(Double(i % 1500) * 86400)
+            let qty = Double(1 + i % 20)
+            let price = 50 + Double(i % 300) / 3
+            txns.append(Tx(ticker: tickers[i % 4], indexId: "sp500", type: kind, date: date, quantity: qty, price: price, currency: "USD", fee: 1))
         }
         let json = try JSONEncoder().encode(MyPortfolio(name: "Big", transactions: txns))
         let packed = try #require(MyPortfolioStore.compress(json))
@@ -310,5 +322,69 @@ struct PfLedgerTests {
         #expect(PfMapPeriod.year.percent(closes: c, today: "2024-07-01") == nil)                              // истории меньше года
         #expect(PfMapPeriod.total.percent(closes: c) == nil)
         #expect(PfMapPeriod.day.percent(closes: closes([("2024-07-01", 5)])) == nil)
+    }
+}
+
+/// Защита портфелей: включение требует подтверждения, фон закрывает.
+@MainActor
+struct PfLockTests {
+    final class FakeAuth: PfAuthenticator {
+        var available = true
+        var result = true
+        var calls = 0
+        func canAuthenticate() -> Bool { available }
+        func authenticate(reason: String) async -> Bool { calls += 1; return result }
+    }
+    private func make(_ auth: FakeAuth) -> (PfLock, UserDefaults) {
+        let d = UserDefaults(suiteName: "lock-test-" + UUID().uuidString)!
+        return (PfLock(authenticator: auth, defaults: d), d)
+    }
+
+    @Test func disabledByDefaultAndNeverLocks() async {
+        let (lock, _) = make(FakeAuth())
+        #expect(!lock.isEnabled && !lock.needsUnlock)
+        #expect(await lock.unlock())
+    }
+
+    @Test func enablingNeedsSuccessfulAuthentication() async {
+        let auth = FakeAuth()
+        let (lock, d) = make(auth)
+        auth.result = false
+        #expect(await lock.setEnabled(true) == .cancelled)
+        #expect(!d.bool(forKey: PfLock.enabledKey))
+        auth.result = true
+        #expect(await lock.setEnabled(true) == .done)
+        #expect(lock.isEnabled && lock.isUnlocked && !lock.needsUnlock)
+    }
+
+    @Test func cannotEnableWithoutPasscode() async {
+        let auth = FakeAuth(); auth.available = false
+        let (lock, _) = make(auth)
+        #expect(await lock.setEnabled(true) == .unavailable)
+        #expect(!lock.isEnabled && auth.calls == 0)
+    }
+
+    @Test func backgroundLocksAndUnlockNeedsAuth() async {
+        let auth = FakeAuth()
+        let (lock, _) = make(auth)
+        _ = await lock.setEnabled(true)
+        lock.scenePhaseChanged(.inactive)
+        #expect(!lock.needsUnlock)                                   // «неактивно» не закрывает: это шторка уведомлений, Face ID-диалог
+        lock.scenePhaseChanged(.background)
+        #expect(lock.needsUnlock)
+        auth.result = false
+        #expect(await lock.unlock() == false && lock.needsUnlock)
+        auth.result = true
+        #expect(await lock.unlock() && !lock.needsUnlock)
+    }
+
+    @Test func turningOffAlsoNeedsAuthentication() async {
+        let auth = FakeAuth()
+        let (lock, _) = make(auth)
+        _ = await lock.setEnabled(true)
+        auth.result = false
+        #expect(await lock.setEnabled(false) == .cancelled && lock.isEnabled)
+        auth.result = true
+        #expect(await lock.setEnabled(false) == .done && !lock.isEnabled)
     }
 }

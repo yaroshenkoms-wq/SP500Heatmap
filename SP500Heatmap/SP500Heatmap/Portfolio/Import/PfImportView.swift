@@ -34,9 +34,9 @@ struct PfImportView: View {
     @State private var mapping = PfColumnMapping()
     @State private var targetId: UUID?
     @State private var fallbackCurrency = "EUR"
-    @State private var manual: [UUID: PfResolved] = [:]
-    @State private var excluded: Set<UUID> = []
-    @State private var pickingFor: UUID?
+    @State private var manual: [String: PfResolved] = [:]
+    @State private var excluded: Set<String> = []
+    @State private var pickingFor: String?
     @State private var errorText: String?
     @State private var learned: [String: String] = [:]
 
@@ -92,7 +92,7 @@ struct PfImportView: View {
         }
     }
 
-    private struct PickTarget: Identifiable { let id: UUID }
+    private struct PickTarget: Identifiable { let id: String }
 
     // MARK: шаг 1: выбор файла
 
@@ -302,7 +302,7 @@ struct PfImportView: View {
         if let p = PfImporters.detect(t), let c = p.parse(t).defaultCurrency { fallbackCurrency = c }
     }
 
-    private func pick(_ entry: PfCatalogEntry, for rowId: UUID) {
+    private func pick(_ entry: PfCatalogEntry, for rowId: String) {
         let resolved = PfResolved(ticker: entry.t, indexId: entry.i, name: entry.n, verified: !entry.i.isEmpty)
         // Тот же ISIN, тикер или название в других строках получают тот же выбор.
         guard let source = planned.first(where: { $0.id == rowId })?.row else { return }

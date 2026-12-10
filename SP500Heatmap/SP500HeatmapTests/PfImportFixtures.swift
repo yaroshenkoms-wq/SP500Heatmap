@@ -1,4 +1,5 @@
 import Foundation
+@testable import SP500Heatmap
 
 /// Выдуманные выгрузки брокеров (без личных данных) в тех форматах, которые читают разборщики.
 enum PfImportFixtures {

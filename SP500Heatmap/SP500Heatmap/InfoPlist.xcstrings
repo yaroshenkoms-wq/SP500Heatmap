@@ -455,6 +455,258 @@
           }
         }
       }
+    },
+    "NSFaceIDUsageDescription": {
+      "comment": "Face ID permission text",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحمي محافظك: يفتح Face ID تبويب المحفظة."
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защитава портфолиата ви: Face ID отключва раздела Портфолио."
+          }
+        },
+        "bn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "আপনার পোর্টফোলিও সুরক্ষিত রাখে: Face ID Portfolio ট্যাব আনলক করে।"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protegeix les teves carteres: Face ID desbloqueja la pestanya Cartera."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chrání vaše portfolia: Face ID odemyká kartu Portfolio."
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beskytter dine porteføljer: Face ID låser fanen Portefølje op."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schützt deine Portfolios: Face ID entsperrt den Tab „Portfolio“."
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Προστατεύει τα χαρτοφυλάκιά σας: το Face ID ξεκλειδώνει την καρτέλα Χαρτοφυλάκιο."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protects your portfolios: Face ID unlocks the Portfolio tab."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protege tus carteras: Face ID desbloquea la pestaña Cartera."
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaitseb sinu portfelle: Face ID avab portfelli vahekaardi."
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suojaa salkkusi: Face ID avaa Salkku-välilehden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protège vos portefeuilles : Face ID déverrouille l'onglet Portefeuille."
+          }
+        },
+        "he": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "מגן על התיקים שלכם: Face ID פותח את לשונית התיק."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके पोर्टफोलियो की सुरक्षा: Face ID पोर्टफोलियो टैब को अनलॉक करता है।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Štiti vaše portfelje: Face ID otključava karticu Portfelj."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Védi a portfóliódat: a Face ID feloldja a Portfólió fület."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melindungi portofolio Anda: Face ID membuka tab Portofolio."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protegge i tuoi portafogli: Face ID sblocca la scheda Portafoglio."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポートフォリオを保護: Face IDでポートフォリオタブのロックを解除します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "포트폴리오 보호: Face ID로 포트폴리오 탭을 잠금 해제합니다."
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apsaugo jūsų portfelius: Face ID atrakina skirtuką Portfelis."
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aizsargā jūsu portfeļus: Face ID atbloķē cilni Portfelis."
+          }
+        },
+        "ms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melindungi portfolio anda: Face ID membuka tab Portfolio."
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beskytter porteføljene dine: Face ID låser opp Portefølje-fanen."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschermt je portefeuilles: Face ID ontgrendelt het tabblad Portefeuille."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chroni Twoje portfele: Face ID odblokowuje zakładkę Portfel."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protege suas carteiras: o Face ID desbloqueia a aba Carteira."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protege as suas carteiras: o Face ID desbloqueia o separador Carteira."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Îți protejează portofoliile: Face ID deblochează fila Portofoliu."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Защищает ваши портфели: Face ID разблокирует вкладку «Портфель»."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chráni vaše portfóliá: Face ID odomkne kartu Portfólio."
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ščiti vaše portfelje: Face ID odklene zavihek Portfelj."
+          }
+        },
+        "sr-Latn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Štiti vaše portfolije: Face ID otključava karticu Portfolio."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skyddar dina portföljer: Face ID låser upp fliken Portfölj."
+          }
+        },
+        "th": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ปกป้องพอร์ตของคุณ: Face ID ปลดล็อกแท็บพอร์ต"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Portföylerinizi korur: Face ID, Portföy sekmesinin kilidini açar."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Захищає ваші портфелі: Face ID розблоковує вкладку «Портфель»."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bảo vệ danh mục của bạn: Face ID mở khóa tab Danh mục."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保护你的投资组合：Face ID 可解锁“投资组合”标签页。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保護你的投資組合：Face ID 可解鎖「投資組合」分頁。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

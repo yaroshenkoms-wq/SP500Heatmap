@@ -19,7 +19,7 @@ struct PfTreemapCard: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(PfMapPeriod.allCases) { p in
-                        Button { period = p } label: { Text(label(p)).themeChip(selected: period == p) }
+                        Button { period = p } label: { label(p).themeChip(selected: period == p) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("mapPeriod" + p.rawValue)
                     }

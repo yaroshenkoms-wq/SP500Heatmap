@@ -230,7 +230,6 @@ extension Array where Element == String {
 // MARK: Черновик импорта
 
 struct PfImportRow: Identifiable, Equatable {
-    var id = UUID()
     var line: Int                   // номер строки в файле (с 1)
     var type: PfTxType
     var day: String
@@ -244,6 +243,9 @@ struct PfImportRow: Identifiable, Equatable {
     var tax = 0.0
     var ref = ""                    // номер сделки у брокера
     var note = ""                   // например, «налог пока не сопоставлен»
+
+    /// Устойчивый номер строки: один и тот же при каждом разборе того же файла (на нём держатся ручные выборы и исключения).
+    var id: String { "\(line)|\(type.rawValue)|\(day)|\(quantity)|\(price)|\(symbol)|\(isin)|\(ref)" }
 }
 
 struct PfImportDraft {
@@ -358,7 +360,7 @@ struct PfPlannedRow: Identifiable {
     var resolved: PfResolved?
     var currency: String
     var status: PfImportStatus
-    var id: UUID { row.id }
+    var id: String { row.id }
 
     var transaction: MyPortfolio.Transaction? {
         guard let resolved, let date = PfDay.date(row.day) else { return nil }
@@ -379,7 +381,7 @@ enum PfImportPlanner {
     /// сделками, но из них пропускается столько, сколько таких уже есть в портфеле.
     static func plan(draft: PfImportDraft, existing: [MyPortfolio.Transaction], catalog: [PfCatalogEntry],
                      learned: [String: String], fallbackCurrency: String,
-                     manual: [UUID: PfResolved] = [:]) -> [PfPlannedRow] {
+                     manual: [String: PfResolved] = [:]) -> [PfPlannedRow] {
         var existingRefs = Set(existing.map(\.ref).filter { !$0.isEmpty })
         var existingCount: [String: Int] = [:]
         for t in existing { existingCount[signature(type: t.type, ticker: t.ticker, day: t.day, quantity: t.quantity, price: t.price), default: 0] += 1 }

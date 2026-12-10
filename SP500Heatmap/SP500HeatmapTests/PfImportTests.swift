@@ -205,7 +205,7 @@ struct PfImportTests {
         #expect(r("AAPL")?.ticker == "AAPL" && r("aapl")?.verified == true)
         #expect(r("BRK.B")?.ticker == "BRK-B")
         #expect(r("SAN")?.ticker == "SAN.MC")
-        #expect(r("", "US0378331005", "APPLE INC") ?.ticker == "AAPL")
+        #expect(r("", "US0378331005", "APPLE INC")?.ticker == "AAPL")
         #expect(r("", "", "Tesla Motors")?.ticker == "TSLA")
         #expect(r("", "DE0007164600", "SAP SE")?.ticker == "SAP.DE")
         #expect(r("", "IE00B4L5Y983", "ISHARES CORE MSCI WORLD UCITS ETF") == nil)          // нет в каталоге — выберет вручную
@@ -218,7 +218,7 @@ struct PfImportTests {
     // MARK: план и дубли
 
     private func plan(_ text: String, existing: [MyPortfolio.Transaction] = [], fallback: String = "EUR",
-                      manual: [UUID: PfResolved] = [:]) -> [PfPlannedRow] {
+                      manual: [String: PfResolved] = [:]) -> [PfPlannedRow] {
         let d = parse(text)!.draft
         return PfImportPlanner.plan(draft: d, existing: existing, catalog: F.catalog, learned: [:], fallbackCurrency: fallback, manual: manual)
     }
