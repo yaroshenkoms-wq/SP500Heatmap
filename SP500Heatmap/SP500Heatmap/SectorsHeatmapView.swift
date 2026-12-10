@@ -116,6 +116,7 @@ struct SectorsHeatmapView: View {
                     }
                     Spacer()
                     LiveFollowButton(sectors: sectors)
+                    ReplayButton(sectors: sectors)
                     ShareMapButton(title: indexStore.current.name,
                                    subtitle: shareSubtitle(period: indexStore.effectivePeriod(selectedPeriod),
                                                            asOf: indexStore.current.historyThrough)) {

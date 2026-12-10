@@ -120,6 +120,7 @@ struct ContentView: View {
                 else if screen.id == "alerts" { AlertsView() }
                 else if screen.id == "smartsection" { ScrollView { CompanySmartMoneySection(ticker: "AAPL").padding(.top, 40) }.themeScreen() }
                 else if screen.id == "languages" { LanguagePickerView() }
+                else if screen.id == "replay" { ReplayDebugLauncher() }
                 else if screen.id == "chat" { AIChatView(autoAsk: AIQuestion.suggested.first) }
                 else if screen.id.hasPrefix("portfolio:"), let info = PortfolioStore.shared.info(String(screen.id.dropFirst(10))) {
                     PortfolioDetailView(info: info)
