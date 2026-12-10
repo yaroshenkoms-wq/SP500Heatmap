@@ -123,6 +123,7 @@ struct ContentView: View {
                 else if screen.id == "replay" { ReplayDebugLauncher() }
                 else if screen.id == "myportfolio" { MyPortfolioView() }
                 else if screen.id == "import" { PfImportView() }
+                else if screen.id == "tax" { DebugTaxScreen() }
                 else if screen.id == "chat" { AIChatView(autoAsk: AIQuestion.suggested.first) }
                 else if screen.id.hasPrefix("portfolio:"), let info = PortfolioStore.shared.info(String(screen.id.dropFirst(10))) {
                     PortfolioDetailView(info: info)
@@ -429,6 +430,22 @@ enum DebugDemoData {
             p.transactions.append(.init(ticker: "AAPL", indexId: "sp500", type: .sell, date: d(8), quantity: 10, price: 210, currency: "USD", fee: 1))
             p.transactions.append(.init(ticker: "AAPL", indexId: "sp500", type: .dividend, date: d(6), quantity: 30, price: 0.25, currency: "USD", tax: 1.1))
             p.transactions.append(.init(ticker: "SAN.MC", indexId: "ibex35", type: .dividend, date: d(5), quantity: 1200, price: 0.1, currency: "EUR", tax: 22.8))
+        }
+        // `-demoTax`: продажи в этом и прошлом году, убыток с повторной покупкой и дивиденды с удержанием (для экрана «Налоги»).
+        if UserDefaults.standard.bool(forKey: "demoTax") {
+            func day(_ s: String) -> Date { PfDay.date(s) ?? Date() }
+            let y = Int(PfDay.today.prefix(4)) ?? 2026
+            p.transactions += [
+                .init(ticker: "AAPL", indexId: "sp500", type: .sell, date: day("\(y)-03-10"), quantity: 15, price: 205, currency: "USD", fee: 1),
+                .init(ticker: "NVDA", indexId: "sp500", type: .sell, date: day("\(y)-05-12"), quantity: 20, price: 118, currency: "USD", fee: 1),
+                .init(ticker: "AMZN", indexId: "sp500", type: .sell, date: day("\(y)-06-03"), quantity: 10, price: 105, currency: "USD", fee: 1),
+                .init(ticker: "AMZN", indexId: "sp500", type: .buy, date: day("\(y)-06-20"), quantity: 10, price: 108, currency: "USD"),
+                .init(ticker: "SAN.MC", indexId: "ibex35", type: .sell, date: day("\(y)-02-14"), quantity: 300, price: 4.9, currency: "EUR", fee: 2),
+                .init(ticker: "AAPL", indexId: "sp500", type: .dividend, date: day("\(y)-02-14"), quantity: 25, price: 0.25, currency: "USD", tax: 0.94),
+                .init(ticker: "AAPL", indexId: "sp500", type: .dividend, date: day("\(y)-08-15"), quantity: 25, price: 0.26, currency: "USD", tax: 0.98),
+                .init(ticker: "SAN.MC", indexId: "ibex35", type: .dividend, date: day("\(y)-04-30"), quantity: 900, price: 0.1, currency: "EUR", tax: 17.1),
+                .init(ticker: "IBE.MC", indexId: "ibex35", type: .dividend, date: day("\(y)-07-05"), quantity: 400, price: 0.5, currency: "EUR", tax: 38),
+            ]
         }
         store.update(p)
         store.selectedId = p.id

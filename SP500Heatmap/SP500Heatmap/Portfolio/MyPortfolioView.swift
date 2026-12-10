@@ -23,6 +23,7 @@ struct MyPortfolioView: View {
     @State private var confirmDelete = false
     @State private var position: PositionRef?
     @State private var companyRef: CompanyRef?
+    @State private var showTax = false
 
     struct EditorTarget: Identifiable {
         let id = UUID()
@@ -62,6 +63,13 @@ struct MyPortfolioView: View {
                 PfPositionView(portfolioId: ref.portfolioId, ticker: ref.ticker)
             }
             .companyDestination($companyRef)
+            .navigationDestination(isPresented: $showTax) {
+                if store.isCombined {
+                    TaxView(portfolios: store.portfolios, title: p12("All portfolios"), base: combinedBase)
+                } else if let p = store.selected {
+                    TaxView(portfolios: [p], title: p.name, base: p.baseCurrency)
+                }
+            }
         }
         .tint(Theme.gold)
         .pfLockGate()
@@ -157,6 +165,8 @@ struct MyPortfolioView: View {
                     Picker(selection: Binding(get: { combinedBase }, set: { combinedBaseRaw = $0.rawValue })) {
                         ForEach(PfBase.allCases) { Text(verbatim: $0.rawValue).tag($0) }
                     } label: { Text("Base currency") }
+                    Button { showTax = true } label: { Label(tx("tax.title"), systemImage: "percent") }
+                        .accessibilityIdentifier("taxesLink")
                     Button { showManage = true } label: {
                         Label { Text(p12: "Manage portfolios") } icon: { Image(systemName: "list.bullet") }
                     }
@@ -183,6 +193,8 @@ struct MyPortfolioView: View {
                         Label("Export CSV", systemImage: "square.and.arrow.up")
                     }
                     Divider()
+                    Button { showTax = true } label: { Label(tx("tax.title"), systemImage: "percent") }
+                        .accessibilityIdentifier("taxesLink")
                     Button { showManage = true } label: {
                         Label { Text(p12: "Manage portfolios") } icon: { Image(systemName: "list.bullet") }
                     }

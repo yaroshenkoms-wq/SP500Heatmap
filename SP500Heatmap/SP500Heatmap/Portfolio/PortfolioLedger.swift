@@ -10,6 +10,8 @@ enum PfLotMethod: String, Codable, CaseIterable, Identifiable {
     case fifo
     /// Средняя цена: все покупки бумаги — одна «корзина» со средней себестоимостью.
     case average
+    /// Первым продаётся то, что куплено последним (Италия).
+    case lifo
     var id: String { rawValue }
 
     /// Способ, по которому приложение показывает позиции и результат.
@@ -134,14 +136,15 @@ struct PfLedger {
                 var remaining = t.quantity
                 var pieces: [(lot: Lot, take: Double, txn: Double, base: Double)] = []
                 while remaining > 1e-12, !list.isEmpty {
-                    let take = min(remaining, list[0].qty)
-                    let share = take / list[0].qty
-                    let ctxn = list[0].costTxn * share, cbase = list[0].costBase * share, cq = list[0].costQuote * share
-                    pieces.append((list[0], take, ctxn, cbase))
-                    list[0].costTxn -= ctxn; list[0].costBase -= cbase; list[0].costQuote -= cq
-                    list[0].qty -= take
+                    let i = method == .lifo ? list.count - 1 : 0
+                    let take = min(remaining, list[i].qty)
+                    let share = take / list[i].qty
+                    let ctxn = list[i].costTxn * share, cbase = list[i].costBase * share, cq = list[i].costQuote * share
+                    pieces.append((list[i], take, ctxn, cbase))
+                    list[i].costTxn -= ctxn; list[i].costBase -= cbase; list[i].costQuote -= cq
+                    list[i].qty -= take
                     remaining -= take
-                    if list[0].qty <= 1e-12 { list.removeFirst() }
+                    if list[i].qty <= 1e-12 { list.remove(at: i) }
                 }
                 lots[t.ticker] = list
                 let consumed = t.quantity - max(remaining, 0)
@@ -156,7 +159,7 @@ struct PfLedger {
                         : (fx.convert(p.txn, from: p.lot.currency, to: t.currency, on: t.day) ?? p.txn)
                     ledger.gains.append(PfRealizedGain(
                         ticker: t.ticker, sellId: t.id, sellDay: t.day,
-                        buyDay: method == .fifo ? p.lot.day : nil,
+                        buyDay: method == .average ? nil : p.lot.day,
                         quantity: p.take, currency: t.currency,
                         proceeds: netProceeds * part, cost: costInSellCur,
                         proceedsBase: netProceedsBase * part, costBase: p.base))

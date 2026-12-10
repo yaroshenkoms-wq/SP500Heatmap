@@ -41,6 +41,7 @@ struct SettingsView: View {
                 notificationsSection
                 liveActivitySection
                 privacySection
+                taxSection
                 aboutSection
             }
             .scrollContentBackground(.hidden)
@@ -260,6 +261,28 @@ struct SettingsView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(p12: "Set a passcode in iOS Settings to protect your portfolios.")
+        }
+    }
+
+    private var taxSection: some View {
+        Section {
+            NavigationLink {
+                TaxSettingsView()
+            } label: {
+                HStack {
+                    Text(tax: "tax.country").font(Theme.ui(.subheadline)).foregroundColor(Theme.text)
+                    Spacer()
+                    Text(verbatim: taxCountryName(TaxPrefs.shared.resolved)).font(Theme.ui(.subheadline)).foregroundColor(Theme.muted)
+                }
+            }
+            .listRowBackground(Theme.panel)
+            .accessibilityIdentifier("taxSettingsLink")
+        } header: {
+            Text(tax: "tax.title")
+                .font(Theme.ui(.caption, weight: .semibold))
+                .textCase(.uppercase)
+                .tracking(0.6)
+                .foregroundColor(Theme.muted)
         }
     }
 
