@@ -108,6 +108,18 @@ def symbol_news(path, symbol, news_fetcher=None, now=None):
     return out
 
 
+def cached_symbol_news(path, symbol):
+    """Новости символа из кэша без проверки срока годности (для «повтора рынка»); нет кэша — []."""
+    if not os.path.exists(path):
+        return []
+    conn = _conn(path)
+    try:
+        row = conn.execute("SELECT payload FROM news_cache WHERE key=?", (f"y:{symbol}",)).fetchone()
+    finally:
+        conn.close()
+    return json.loads(row[0]) if row else []
+
+
 def rss_news(path, lang, rss_fetcher=None, now=None):
     out = []
     fetch = rss_fetcher or default_rss_fetcher

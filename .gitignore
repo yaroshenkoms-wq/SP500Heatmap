@@ -17,3 +17,5 @@ volumes.db*
 ohlc_cache.db*
 financials_cache.db*
 news_cache.db
+smartmoney.db*
+replay_cache.db*

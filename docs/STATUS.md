@@ -55,6 +55,12 @@
 - ИИ на устройстве (Apple FoundationModels, iOS 26 + Apple Intelligence), иначе сводка по шаблону.
 - 24.11 по ошибке в git попали build/ и trading_system/ (коммит 11a82e3), сразу убраны из git (9cd6620), на диске остались; в истории открытого репозитория они есть — чистка истории только по слову владельца.
 
+## Версия 1.2 — сервер (ветка feat/server-12, не выложено)
+- `/api/v1/smartmoney?index=&days=30|90` и `/smartmoney/{ticker}`: инсайдеры (SEC, форма 4: `smartmoney.py`, база `smartmoney.db`, ночное обновление `SMARTMONEY_REFRESH=1` в 08–11 UTC, вручную `tools/fetch_smartmoney.py`), гуру (13F, `data/guru_holdings.json`). Конгресс: машиночитаемого надёжного источника нет — пусто, пока не задан `CONGRESS_FEED_URL`.
+- `/api/v1/replay` и `/replay/presets` (`replay.py`): кадры накопленной доходности, события; раньше дневной истории — недельные точки из `history_long.db`.
+- `/api/v1/events` (`events.py`) и новые правила push: earnings, ex_dividend, high52, low52, insider_buy (`tickers` в правиле); тексты на 41 языке — `push_i18n_events.py`.
+- `/api/v1/snapshot?index=` — иерархия и % за сегодня одним ответом.
+
 ## Серверы
 - **Рабочий**: с 1.1 (6) — https://check.udak.eu/sp500 (WebSocket `/sp500/ws`; блок `handle_path /sp500/*` в /etc/caddy/sites/check.udak.eu.caddy, копия старого — /root/check.udak.eu.caddy.bak-20261125). Версия 1.0.1 ходит на https://217-160-93-254.sslip.io/sp500 — его не выключать.
 - 25.11.2026 Apple отклонила 1.1 (5): на iPad Air (iPadOS 27) «Markets» висел на загрузке; в журнале сервера нет ни одного запроса проверяющего — вероятно, sslip.io заблокирован в его сети. Сделано: новый адрес check.udak.eu, загрузка не висит (ограничение времени, повтор, «Ошибка» + «Повторить»), службе дано MemoryMax=500M (drop-in sp500-api.service.d/memory.conf; было 300M и 600 МБ в подкачке). Сборка 1.1 (6) проверена владельцем на iPad и 25.11.2026 13:27 отправлена на повторную проверку по его «да» (WAITING_FOR_REVIEW).

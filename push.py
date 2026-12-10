@@ -9,13 +9,16 @@ import os
 import re
 import sqlite3
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import push_i18n
 
-RULE_TYPES = {"price_above", "price_below", "day_move", "index_move", "daily_summary", "news"}
+# Правила по списку тикеров (избранное пользователя): rule["tickers"] или одиночный rule["ticker"]
+TICKER_LIST_RULES = {"earnings", "ex_dividend", "high52", "low52", "insider_buy"}
+RULE_TYPES = {"price_above", "price_below", "day_move", "index_move", "daily_summary", "news"} | TICKER_LIST_RULES
 MAX_RULES = 50
+MAX_RULE_TICKERS = 100
 TOKEN_RE = re.compile(r"^[0-9A-Fa-f]{16,200}$")
 NY = ZoneInfo("America/New_York")
 BERLIN = ZoneInfo("Europe/Berlin")
@@ -100,6 +103,17 @@ def clean_rules(rules):
             raise ValueError(f"{t} needs ticker and value")
         if t == "index_move" and ("indexId" not in rule or "value" not in rule):
             raise ValueError("index_move needs indexId and value")
+        if t in TICKER_LIST_RULES:
+            raw = r.get("tickers")
+            if raw is None:
+                raw = [rule["ticker"]] if "ticker" in rule else []
+            if not isinstance(raw, list):
+                raise ValueError(f"{t} tickers must be a list")
+            tickers = list(dict.fromkeys(str(x).strip().upper()[:20] for x in raw if str(x).strip()))
+            if not tickers or len(tickers) > MAX_RULE_TICKERS:
+                raise ValueError(f"{t} needs 1..{MAX_RULE_TICKERS} tickers")
+            rule["tickers"] = tickers
+            rule.pop("ticker", None)
         out.append(rule)
     return out
 
@@ -284,6 +298,53 @@ def evaluate_rule(rule, ctx, now_utc, tz="UTC", news_max_age=3 * 3600):
                        "params": {"ticker": tk or "", "title": n["title"]},
                        "data": {"ruleId": rid, "type": t, "ticker": tk, "url": n.get("url")},
                        "news_id": n["id"]})
+    elif t in TICKER_LIST_RULES:
+        ev.extend(evaluate_ticker_list_rule(rule, ctx, now_utc, tz, day))
+    return ev
+
+
+def local_hour_ok(now_utc, tz_name, lo=9, hi=21):
+    """Не будим ночью: «за день до» уведомления уходят с 9:00 до 21:00 по времени устройства."""
+    try:
+        local = now_utc.astimezone(ZoneInfo(tz_name or "UTC"))
+    except Exception:
+        local = now_utc
+    return lo <= local.hour < hi
+
+
+def evaluate_ticker_list_rule(rule, ctx, now_utc, tz, day):
+    """earnings / ex_dividend: накануне даты (по Нью-Йорку), один раз на дату; high52 / low52: бумага обновила
+    52-недельный экстремум (раз в сутки на тикер); insider_buy: свежая покупка инсайдера по форме 4 (раз на дату сделки).
+    ctx: fundamentals(t)->{"earnings_date","ex_dividend_date"}|None, range52(t)->{"price","change_percent","high","low"}|None,
+         insider_buy(t)->{"date","usd","buyers"}|None."""
+    t, rid, ev = rule["type"], rule["id"], []
+    tomorrow = (datetime.strptime(day, "%Y-%m-%d") + timedelta(days=1)).strftime("%Y-%m-%d")
+    for tk in rule["tickers"]:
+        data = {"ruleId": rid, "type": t, "ticker": tk}
+        if t in ("earnings", "ex_dividend"):
+            if not local_hour_ok(now_utc, tz):
+                continue
+            f = ctx.fundamentals(tk) or {}
+            d = f.get("earnings_date" if t == "earnings" else "ex_dividend_date")
+            if d and d == tomorrow:
+                ev.append({"key": f"{rid}:{t}:{tk}:{d}", "template": t,
+                           "params": {"ticker": tk, "date": d}, "data": data})
+        elif t in ("high52", "low52"):
+            r = ctx.range52(tk)
+            if not r or r.get("price") is None:
+                continue
+            hit = (r.get("high") is not None and r["price"] > r["high"]) if t == "high52" else \
+                  (r.get("low") is not None and r["price"] < r["low"])
+            if hit:
+                ev.append({"key": f"{rid}:{t}:{tk}:{day}", "template": t,
+                           "params": {"ticker": tk, "price": fmt_price(r["price"]),
+                                      "chg": fmt_pct(r.get("change_percent") or 0.0)}, "data": data})
+        elif t == "insider_buy":
+            b = ctx.insider_buy(tk)
+            if b:
+                amount = "$" + (f"{b['usd']/1e6:.1f}M" if b["usd"] >= 1e6 else f"{b['usd']/1e3:.0f}K") if b.get("usd") else "-"
+                ev.append({"key": f"{rid}:{t}:{tk}:{b['date']}", "template": t,
+                           "params": {"ticker": tk, "date": b["date"], "amount": amount}, "data": data})
     return ev
 
 
@@ -369,6 +430,33 @@ class ServerContext:
         self._index[key] = res
         return res
 
+    def prefetch(self, tickers, now_utc):
+        """Один запрос в базу на всех: фундаментал (даты отчётов и отсечек) и покупки инсайдеров за 2 дня."""
+        import fetch_fundamentals
+        import smartmoney
+        tickers = sorted(set(tickers))
+        self._fund = fetch_fundamentals.read_fundamentals(self.srv.FUNDAMENTALS_DB_PATH, tickers)
+        since = (now_utc.astimezone(NY) - timedelta(days=2)).strftime("%Y-%m-%d")
+        self._insider = smartmoney.insider_buys(self.srv.SMARTMONEY_DB_PATH, tickers, since)
+
+    def fundamentals(self, ticker):
+        return getattr(self, "_fund", {}).get(ticker)
+
+    def insider_buy(self, ticker):
+        return getattr(self, "_insider", {}).get(ticker)
+
+    def range52(self, ticker):
+        import events
+        q = self.quote(ticker)
+        series = self.srv.lookup_series(ticker)
+        if not q or not series:
+            return None
+        today = datetime.now(NY).strftime("%Y-%m-%d")
+        r = events.range52(series, today)
+        if not r:
+            return None
+        return {"price": q["price"], "change_percent": q["change_percent"], "high": r[0], "low": r[1]}
+
     def news(self, ticker):
         if ticker in self._news:
             return self._news[ticker]
@@ -407,9 +495,19 @@ def index_snapshot(name, rows, quote, parse_cap, only=None):
 def collect_events(path, ctx, now_utc, include_news=True):
     """Синхронно: [(device, event)] по ещё не отправленным ключам. Новостные правила при первом просмотре только «засеваются»."""
     out = []
-    for dev in list_devices(path):
+    devices = list_devices(path)
+    if include_news and hasattr(ctx, "prefetch"):
+        wanted = {tk for dev in devices for rule in dev["rules"] if rule["type"] in TICKER_LIST_RULES
+                  for tk in rule.get("tickers", [])}
+        if wanted:
+            try:
+                ctx.prefetch(wanted, now_utc)
+            except Exception as e:
+                print(f"⚠️ push prefetch: {e}")
+    for dev in devices:
         for rule in dev["rules"]:
-            if rule["type"] == "news" and not include_news:
+            # медленные правила (новости, отчётность, экстремумы, инсайдеры) — раз в 5 циклов вместе с новостями
+            if (rule["type"] == "news" or rule["type"] in TICKER_LIST_RULES) and not include_news:
                 continue
             try:
                 evs = evaluate_rule(rule, ctx, now_utc, dev["tz"])

@@ -55,6 +55,9 @@ def init_db(conn):
             conn.execute(f"ALTER TABLE fundamentals ADD COLUMN {col} {typ}")
     conn.execute("""CREATE TABLE IF NOT EXISTS company_cache (
         symbol TEXT PRIMARY KEY, payload TEXT NOT NULL, updated_at REAL NOT NULL)""")
+    # прошедшие даты отчётности (для «повтора рынка»): Yahoo отдаёт только будущую дату, прошлую запоминаем сами
+    conn.execute("CREATE TABLE IF NOT EXISTS earnings_history (symbol TEXT NOT NULL, date TEXT NOT NULL, "
+                 "PRIMARY KEY (symbol, date))")
     conn.commit()
 
 
@@ -152,6 +155,10 @@ def fetch_one(symbol, info_fetcher=None, retries=2, sleep=time.sleep):
 
 
 def save_one(conn, symbol, fields, now=None):
+    old = conn.execute("SELECT earnings_date FROM fundamentals WHERE symbol=?", (symbol,)).fetchone()
+    today = datetime.fromtimestamp(now or time.time(), timezone.utc).strftime("%Y-%m-%d")
+    if old and old[0] and old[0] != fields.get("earnings_date") and old[0] <= today:
+        conn.execute("INSERT OR IGNORE INTO earnings_history VALUES (?,?)", (symbol, old[0]))
     conn.execute(
         "INSERT OR REPLACE INTO fundamentals (symbol, name, pe, forward_pe, div_yield, dividend_rate, "
         "ex_dividend_date, earnings_date, beta, currency, updated_at, ps, pb, rev_growth, avg_volume, dividend_date) "
@@ -199,6 +206,25 @@ def stale_symbols(db_path, symbols, max_age=STALE_SECONDS, now=None):
     finally:
         conn.close()
     return [s for s in symbols if s not in fresh]
+
+
+def read_earnings_history(db_path, symbols):
+    """{symbol: {даты прошедших отчётов}} из earnings_history."""
+    if not Path(db_path).exists():
+        return {}
+    conn = sqlite3.connect(db_path, timeout=30)
+    try:
+        init_db(conn)
+        out = {}
+        symbols = list(symbols)
+        for i in range(0, len(symbols), 500):
+            part = symbols[i:i + 500]
+            for sym, d in conn.execute(
+                    f"SELECT symbol, date FROM earnings_history WHERE symbol IN ({','.join('?' * len(part))})", part):
+                out.setdefault(sym, set()).add(d)
+        return out
+    finally:
+        conn.close()
 
 
 def read_fundamentals(db_path, symbols=None):
