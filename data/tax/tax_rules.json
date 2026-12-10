@@ -1,0 +1,898 @@
+[
+ {
+  "country": "ES",
+  "name": "España / Spain",
+  "currency": "EUR",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "brackets_savings_base",
+   "brackets": [
+    {
+     "up_to": 6000,
+     "rate": 0.19
+    },
+    {
+     "up_to": 50000,
+     "rate": 0.21
+    },
+    {
+     "up_to": 200000,
+     "rate": 0.23
+    },
+    {
+     "up_to": 300000,
+     "rate": 0.27
+    },
+    {
+     "up_to": null,
+     "rate": 0.3
+    }
+   ],
+   "brackets_note": "Escala del ahorro (estatal+autonómica combinadas, régimen común; País Vasco/Navarra tienen escalas propias). Se aplica a ganancias+dividendos+intereses sumados (base imponible del ahorro).",
+   "allowance": null,
+   "holding_discount": null,
+   "lot_method": "FIFO obligatorio para valores homogéneos (art. 37.2 LIRPF)",
+   "fx_rule": "Conversión a EUR al tipo de la fecha de cada operación: compra y venta por separado (la diferencia de cambio entra en la ganancia).",
+   "loss_rules": "Regla de los 2 meses (art. 33.5.f LIRPF): la pérdida no se computa si se recompran valores homogéneos cotizados en los 2 meses antes/después de la venta (1 año si no cotizados); se difiere hasta vender los recomprados. Aplica a ETF/fondos cotizados como valores homogéneos.",
+   "loss_carryforward_years": 4,
+   "loss_offset_note": "Pérdidas patrimoniales netas: primero contra ganancias del mismo año; el saldo negativo compensa hasta el 25 % del saldo positivo de rendimientos del capital mobiliario (dividendos/intereses) (art. 49 LIRPF), el resto 4 años."
+  },
+  "dividends": {
+   "rate": "Misma escala del ahorro 19-30 %",
+   "allowance": 0,
+   "allowance_note": "La exención de 1.500/1.600 € se eliminó en 2015.",
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Deducción por doble imposición internacional (art. 80 LIRPF): menor entre impuesto extranjero efectivamente pagado y el impuesto español correspondiente a esa renta. Solo se acredita hasta el tipo del convenio (15 % EE.UU.); el exceso se reclama al IRS (W-8BEN). Se calcula por país.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": "exceso sobre 15 % vía BZSt"
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": "formulario 5000/5001, exceso reclamable"
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": "n/a (ya 15 %)"
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": "reclamar 20 % a la AFC suiza, formulario 82"
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": "sin retención"
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "Modelo 720 - cuentas, valores y inmuebles en el extranjero (cada categoría por separado)",
+    "threshold": 50000,
+    "currency": "EUR",
+    "deadline": "1 enero - 31 marzo del año siguiente (saldo a 31-dic); se repite solo si una categoría sube >20.000 €. Acciones en broker extranjero = categoría 'valores'. Sanciones anuladas tras TJUE C-788/19 y Ley 5/2022, pero la obligación sigue."
+   },
+   {
+    "name": "Modelo 721 - criptomonedas en custodia en el extranjero",
+    "threshold": 50000,
+    "currency": "EUR",
+    "deadline": "1 enero - 31 marzo"
+   }
+  ],
+  "filing_deadline": "IRPF 2026: campaña típica abril - 30 junio 2027 (fechas oficiales aún no publicadas; en 2026 fue 8 abril - 30 junio).",
+  "special_regimes": "Impuesto sobre el Patrimonio y Solidaridad de Grandes Fortunas (no calculado). Fondos de inversión españoles permiten traspaso sin tributar; ETF/fondos extranjeros NO. Régimen de Beckham no incluido.",
+  "sources": [
+   "https://sede.agenciatributaria.gob.es/",
+   "https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764",
+   "https://www.boe.es/buscar/act.php?id=BOE-A-2006-20764&tn=1&p=20251231#a37"
+  ],
+  "confidence": "high",
+  "notes": "Escala 2026: tramo 30 % a partir de 300.000 € vigente (desde 2025). Retenciones y escala 'pura' sin deducciones autonómicas (no hay deducciones autonómicas sobre base del ahorro). Residentes en Cataluña, Madrid etc.: misma escala del ahorro en régimen común."
+ },
+ {
+  "country": "US",
+  "name": "United States",
+  "currency": "USD",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "holding_period_split",
+   "short_term": "Tipo ordinario 10/12/22/24/32/35/37 % (activos <=1 año)",
+   "brackets": [
+    {
+     "label": "LTCG 0 %",
+     "up_to_single": 49450,
+     "up_to_mfj": 98900,
+     "rate": 0.0
+    },
+    {
+     "label": "LTCG 15 %",
+     "up_to_single": 545500,
+     "up_to_mfj": 613700,
+     "rate": 0.15
+    },
+    {
+     "label": "LTCG 20 %",
+     "up_to": null,
+     "rate": 0.2
+    }
+   ],
+   "brackets_note": "Umbrales de renta imponible 2026 (Rev. Proc. 2025-32), a verificar en irs.gov. Además NIIT 3,8 % sobre inversión neta si MAGI > 200.000 $ (soltero) / 250.000 $ (casados conjunta). Deducción estándar 2026: 16.100 $ soltero / 32.200 $ conjunta. Impuestos estatales aparte (0-13,3 %).",
+   "allowance": null,
+   "holding_discount": "Largo plazo (>1 año, es decir 1 día más): 0/15/20 % en lugar de tipo ordinario.",
+   "lot_method": "Identificación específica (por defecto FIFO); coste medio solo para fondos mutuos. Broker informa en 1099-B (cost basis).",
+   "fx_rule": "Operaciones en USD; acciones en divisa extranjera: convertir a USD al spot del día de compra y de venta.",
+   "loss_rules": "Wash sale (IRC 1091): pérdida no deducible si se compra el mismo valor o sustancialmente idéntico 30 días antes o después; la pérdida se suma al coste de la nueva compra. Ajuste de cambio de divisa separado (sec. 988) no sigue esta regla.",
+   "loss_carryforward_years": null,
+   "loss_offset_note": "Pérdidas netas: contra ganancias; excedente deducible hasta 3.000 $/año (1.500 $ casado por separado) contra renta ordinaria; arrastre indefinido."
+  },
+  "dividends": {
+   "rate": "Cualificados (>60 días de tenencia en ventana de 121 días): 0/15/20 % como LTCG; no cualificados: tipo ordinario. NIIT 3,8 % aplica.",
+   "allowance": 0,
+   "us_withholding_treaty": null,
+   "us_withholding_note": "Residente en EE.UU. no sufre retención W-8BEN; se retiene 0 % (24 % si backup withholding).",
+   "foreign_credit_rule": "Crédito por impuesto extranjero (Form 1116) limitado al impuesto de EE.UU. sobre esa renta; si impuesto extranjero <=300/600 $ y solo renta pasiva, crédito directo sin Form 1116. Alternativa: deducción detallada. ETF extranjeros (no EE.UU.) = PFIC: régimen punitivo (Form 8621) - ¡no calcular simple!"
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "FBAR (FinCEN 114) - cuentas financieras en el extranjero (incluye brokers extranjeros)",
+    "threshold": 10000,
+    "currency": "USD",
+    "deadline": "15 abril 2027, prórroga automática al 15 octubre 2027. Umbral: suma agregada de todas las cuentas >10.000 $ en cualquier momento del año."
+   },
+   {
+    "name": "FATCA Form 8938 - activos financieros extranjeros especificados",
+    "threshold": 50000,
+    "currency": "USD",
+    "deadline": "Con la declaración 1040 (15 abril 2027). Soltero residente en EE.UU.: >50.000 $ fin de año o >75.000 $ en cualquier momento; casados conjunta: 100.000/150.000 $. Residentes en el extranjero: 200.000/300.000 $ (soltero), 400.000/600.000 $ (conjunta)."
+   }
+  ],
+  "filing_deadline": "Form 1040: 15 abril 2027 (prórroga a 15 octubre 2027; el pago sigue venciendo el 15 abril).",
+  "special_regimes": "PFIC para ETF/fondos no estadounidenses; 1256 contracts; sec. 1202; impuestos estatales (CA 13,3 %, NY ~10,9 %, sin impuesto en FL/TX etc.). Cuentas IRA/401k exentas aparte.",
+  "sources": [
+   "https://www.irs.gov/taxtopics/tc409",
+   "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026",
+   "https://www.irs.gov/taxtopics/tc403",
+   "https://www.irs.gov/businesses/small-businesses-self-employed/report-of-foreign-bank-and-financial-accounts-fbar",
+   "https://www.irs.gov/businesses/corporations/comparison-of-form-8938-and-fbar-requirements"
+  ],
+  "confidence": "medium-high",
+  "notes": "Umbrales de bracket 2026 de memoria del Rev. Proc. 2025-32: verificar antes de publicar. Aplica a US persons (ciudadanos y residentes), incluidos los que viven en el extranjero."
+ },
+ {
+  "country": "GB",
+  "name": "United Kingdom",
+  "currency": "GBP",
+  "tax_year": "2026/27 (6 abril 2026 - 5 abril 2027)",
+  "capital_gains": {
+   "rate_type": "two_rates",
+   "brackets": [
+    {
+     "label": "Basic rate (renta+ganancias dentro de la banda básica hasta 37.700 £ sobre PA 12.570 £)",
+     "rate": 0.18
+    },
+    {
+     "label": "Higher/additional rate",
+     "rate": 0.24
+    }
+   ],
+   "allowance": 3000,
+   "allowance_note": "Annual exempt amount 3.000 £ (2026/27), sin cambio.",
+   "holding_discount": null,
+   "lot_method": "Reglas de emparejamiento: 1) mismo día, 2) 30 días posteriores (bed & breakfasting), 3) pool Section 104 (coste medio) por clase de acción/empresa. No FIFO.",
+   "fx_rule": "Convertir a GBP al tipo de la fecha de cada compra y de cada venta (coste y proceeds por separado).",
+   "loss_rules": "Regla de 30 días (TCGA s.106A): venta y recompra en 30 días se empareja con la recompra, no con el pool. Pérdidas deben declararse en 4 años.",
+   "loss_carryforward_years": null,
+   "loss_offset_note": "Pérdidas del año se compensan primero; arrastre indefinido contra ganancias futuras (se usa solo lo necesario para dejar el AEA). Declarar si ganancias >3.000 £ o ventas totales >50.000 £."
+  },
+  "dividends": {
+   "rate": null,
+   "brackets": [
+    {
+     "label": "Basic",
+     "rate": 0.1075
+    },
+    {
+     "label": "Higher",
+     "rate": 0.3575
+    },
+    {
+     "label": "Additional (>125.140 £)",
+     "rate": 0.3935
+    }
+   ],
+   "allowance": 500,
+   "allowance_note": "Dividend allowance 500 £ (2026/27). Tipos subieron 2 puntos en basic y higher desde 6-abril-2026.",
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Foreign tax credit relief limitado al menor entre impuesto extranjero (máximo = tipo convenio 15 %) y el impuesto UK sobre esa renta. Sin retención en dividendos UK.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": "exceso vía BZSt"
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": "exceso reclamable"
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": "reclamar 20 %"
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "No hay modelo específico de activos en el extranjero; ingresos y ganancias extranjeras en SA106 (foreign) / SA108 (CGT)",
+    "threshold": null,
+    "currency": "GBP",
+    "deadline": "Self Assessment"
+   }
+  ],
+  "filing_deadline": "Self Assessment 2026/27: online 31 enero 2028; papel 31 octubre 2027; pago 31 enero 2028.",
+  "special_regimes": "ISA (20.000 £ anuales) y SIPP: exentos. Non-dom abolido desde 6-abril-2025 (nuevo régimen FIG 4 años); asumimos residente 'normal' UK. Offshore funds sin 'reporting status' tributan como renta (no CGT): ojo con ETF irlandeses/luxemburgueses sin HMRC reporting. Posibles cambios del Budget de otoño 2026 para 2027/28 no confirmados.",
+  "sources": [
+   "https://www.gov.uk/guidance/capital-gains-tax-rates-and-allowances",
+   "https://www.gov.uk/tax-on-dividends",
+   "https://www.gov.uk/capital-gains-tax/work-out-need-to-pay",
+   "https://www.gov.uk/government/publications/shares-and-capital-gains-tax-hs284-self-assessment-helpsheet"
+  ],
+  "confidence": "high",
+  "notes": "Banda y tramos de renta de Inglaterra/Gales/NI; Escocia aplica escala de renta propia para ingresos no ahorro/dividendos pero CGT y dividendos son UK-wide."
+ },
+ {
+  "country": "DE",
+  "name": "Deutschland / Germany",
+  "currency": "EUR",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "flat_final_withholding",
+   "rate": 0.26375,
+   "rate_note": "25 % Abgeltungsteuer + 5,5 % Soli = 26,375 %; + Kirchensteuer (8-9 %) si procede: ~27,8-27,99 %. Retención final (Abgeltungswirkung) si el broker es alemán. Option Günstigerprüfung si tipo marginal <25 %.",
+   "allowance": 1000,
+   "allowance_note": "Sparer-Pauschbetrag 1.000 € (2.000 € casados). Solo vía Freistellungsauftrag o declaración.",
+   "holding_discount": "Teilfreistellung ETF/fondos: 30 % renta variable (>=51 % acciones), 15 % mixtos (>=25 %), 60 % inmobiliarios, 80 % inmobiliarios con foco extranjero. Acciones directas: 0 %.",
+   "lot_method": "FIFO por depósito (§20(4) EStG); no se mezclan depósitos de distintos brokers.",
+   "fx_rule": "Coste y venta convertidos a EUR el día de cada operación.",
+   "loss_rules": "Dos 'cajas': pérdidas de ventas de acciones solo compensan ganancias de acciones (Aktienverlusttopf); otras pérdidas compensan otras rentas de capital. Derivados: tope 20.000 € por año de pérdidas (§20(6) EStG, en 2025 JStG 2024 eliminó el tope)= verificar.",
+   "loss_carryforward_years": null,
+   "loss_offset_note": "Arrastre ilimitado en el tiempo; el broker alemán las compensa automáticamente en el año; Verlustbescheinigung antes del 15 dic."
+  },
+  "dividends": {
+   "rate": 0.26375,
+   "allowance": 1000,
+   "allowance_note": "Mismo Sparer-Pauschbetrag compartido con ganancias.",
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Anrechnung de impuesto extranjero hasta tipo convenio (15 % EE.UU.); el exceso sobre 15 % se reclama al IRS (W-8BEN). Broker alemán acredita automáticamente. Dividendos alemanes: retención 26,375 % final.",
+   "european_withholding": {
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": "exceso reclamable"
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": "reclamar 20 %"
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "Sin umbral general de activos en el extranjero. Cuentas/depósitos extranjeros: declarar rendimientos en Anlage KAP; broker extranjero = declaración obligatoria (sin retención final).",
+    "threshold": null,
+    "currency": "EUR",
+    "deadline": "Declaración anual"
+   },
+   {
+    "name": "Participaciones >10 % en sociedades extranjeras (Anlage AUS/ §138 AO)",
+    "threshold": null,
+    "currency": "EUR",
+    "deadline": ""
+   }
+  ],
+  "filing_deadline": "Einkommensteuererklärung 2026: 31 julio 2027 (sin asesor; 2025 se presentó hasta 31-7-2026); con asesor fiscal: finales de febrero 2028. Si el broker alemán retiene y no hay otras rentas, no es obligatoria.",
+  "special_regimes": "Vorabpauschale (§18 InvStG) en ETF acumulativos: Basiszins 2026 = 3,20 % (BMF 13-1-2026); base = valor 1-ene x 3,20 % x 0,7, limitada al aumento real del valor; luego Teilfreistellung 30 %; se cobra en el primer día hábil del año siguiente (4-1-2027 para 2026) y se descuenta al vender. Se ajusta con Sparer-Pauschbetrag y reduce plusvalía posterior.",
+  "sources": [
+   "https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Investmentsteuer/2026-01-13-basiszins.html",
+   "https://www.gesetze-im-internet.de/estg/__20.html",
+   "https://www.gesetze-im-internet.de/invstg_2018/__20.html",
+   "https://www.bzst.de/"
+  ],
+  "confidence": "high",
+  "notes": "Basiszins 3,20 % confirmado por fuentes secundarias (finanztip, etf.capital); verificar PDF BMF. Eliminación del límite de 20.000 € de derivados: verificar (BMF/JStG 2024)."
+ },
+ {
+  "country": "FR",
+  "name": "France",
+  "currency": "EUR",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "flat",
+   "rate": 0.314,
+   "rate_note": "PFU 31,4 % = 12,8 % IR + 18,6 % prélèvements sociaux (CSG subió de 9,2 % a 10,6 % por LFSS 2026, ley 2025-1403). Opción por el baremo progresivo (global, todas las rentas mobiliarias). Ojo: aplicabilidad del 18,6 % a plusvalías realizadas en 2026 es la lectura de la ley; algunas rentas mantienen 17,2 % - ver BOSS.",
+   "allowance": null,
+   "holding_discount": "Abatimientos por tenencia (50/65 %) solo para acciones adquiridas antes de 2018 y solo si se opta por el baremo.",
+   "lot_method": "Precio medio ponderado (PMP) por línea de valores (art. 150-0 D CGI).",
+   "fx_rule": "Conversión a EUR al tipo de la fecha de cada operación.",
+   "loss_rules": "Sin regla anti-recompra específica (abuso de derecho posible).",
+   "loss_carryforward_years": 10,
+   "loss_offset_note": "Minusvalías compensan plusvalías mobiliarias del año y de los 10 años siguientes."
+  },
+  "dividends": {
+   "rate": 0.314,
+   "allowance": 0,
+   "allowance_note": "Con opción baremo: abatimiento 40 % sobre dividendos.",
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Crédito de impuesto (Form 2047/2042) igual al impuesto extranjero retenido hasta el tipo de convenio (15 % EE.UU.), imputado solo contra el IR (12,8 %); no reduce los prélèvements sociaux. Exceso sobre 15 % se reclama al IRS.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": "exceso vía BZSt"
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": "reclamar 20 %"
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "Formulario 3916 / 3916-bis - cuentas (incl. brokers, neobancos, cripto) abiertas en el extranjero",
+    "threshold": null,
+    "currency": "EUR",
+    "deadline": "Junto a la declaración 2042 (mayo-junio 2027). Sin umbral. Multa 1.500 € por cuenta no declarada (10.000 € si Estado no cooperante)."
+   }
+  ],
+  "filing_deadline": "Declaración 2042 (rentas 2026): mayo-principios de junio 2027 según departamento (fechas oficiales aún no publicadas).",
+  "special_regimes": "Contribution exceptionnelle sur les hauts revenus (3-4 % >250.000 €), CDHR (tipo mínimo 20 % para rentas muy altas). PEA (exento tras 5 años, solo IS 17,2 %/18,6 %). Assurance-vie.",
+  "sources": [
+   "https://www.service-public.fr/particuliers/vosdroits/F21618",
+   "https://www.legifiscal.fr/reperes-fiscaux/flat-tax-pfu-champ-application-taux-applicables-2026.html",
+   "https://www.impots.gouv.fr/"
+  ],
+  "confidence": "medium",
+  "notes": "Subida a 31,4 % confirmada por varias fuentes; matices por tipo de renta (algunas rentas mantienen 9,2 % de CSG) no verificados en BOSS oficial."
+ },
+ {
+  "country": "IT",
+  "name": "Italia / Italy",
+  "currency": "EUR",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "flat",
+   "rate": 0.26,
+   "rate_note": "Imposta sostitutiva 26 % (bonos de deuda pública UE/white list 12,5 %). Plusvalías de ETF armonizados UCITS = reddito di capitale (no compensables con minusvalías de acciones); acciones/ETC/ETF no armonizados = redditi diversi.",
+   "allowance": 0,
+   "holding_discount": null,
+   "lot_method": "LIFO (se venden primero los títulos comprados más recientemente) - art. 68 TUIR; coste medio ponderado para fondos.",
+   "fx_rule": "Valores en EUR a la fecha de cada operación (cambio BCE del día).",
+   "loss_rules": "Minusvalías de redditi diversi solo compensan plusvalías del mismo tipo; las de ETF armonizados NO compensan (redditi di capitale).",
+   "loss_carryforward_years": 4,
+   "loss_offset_note": "Hasta el 4º año siguiente (31-dic del 4º año)."
+  },
+  "dividends": {
+   "rate": 0.26,
+   "allowance": 0,
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Credito d'imposta per imposte estere (art. 165 TUIR) hasta el impuesto italiano del 26 %; de fuente EE.UU. 15 % creditable. Si broker no es italiano: dividendos en Quadro RM, auto-liquidación 26 %.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": "exceso 11,375 % vía BZSt"
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": "exceso reclamable"
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": "reclamar 20 %"
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "Quadro RW (monitoraggio fiscale) - todo activo financiero fuera de Italia o custodiado por intermediario no italiano",
+    "threshold": null,
+    "currency": "EUR",
+    "deadline": "Con Modelli Redditi PF 2027. Sin umbral para valores; cuentas corrientes/depósitos extranjeros: exento si saldo máx. <=15.000 € (y no otras)."
+   },
+   {
+    "name": "IVAFE - imposta sul valore delle attività finanziarie all'estero 0,2 % anual sobre valor a 31-dic (cuentas bancarias: 34,20 € fijos)",
+    "threshold": null,
+    "currency": "EUR",
+    "deadline": "Pago con Redditi (30 junio 2027, +0,4 % hasta 30 julio)"
+   }
+  ],
+  "filing_deadline": "Modello Redditi PF 2027 (ingresos 2026): presentación telemática 31 octubre 2027; pago 30 junio 2027.",
+  "special_regimes": "Regime amministrato (broker italiano retiene y compensa; sin declaración), regime dichiarativo (broker extranjero; Quadro RT para plusvalías y RM dividendos; pagar el 26 % en la declaración), regime gestito. Tobin tax IT (0,1-0,2 %) sobre compras de acciones italianas. Cripto 33 % desde 2026 (Ley 199/2025).",
+  "sources": [
+   "https://www.agenziaentrate.gov.it/portale/web/guest/schede/dichiarazioni/redditi-persone-fisiche",
+   "https://www.agenziaentrate.gov.it/portale/web/guest/monitoraggio-fiscale",
+   "https://www.fiscoetasse.com/approfondimenti/16091-etf-armonizzato-la-tassazione.html"
+  ],
+  "confidence": "medium",
+  "notes": "La app no puede distinguir ETF armonizzato/no armonizzato sin ISIN/metadata. IVAFE 0,2 % y exención 15.000 € de memoria (no verificados)."
+ },
+ {
+  "country": "PT",
+  "name": "Portugal",
+  "currency": "EUR",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "flat_with_partial_exclusion",
+   "rate": 0.28,
+   "rate_note": "Taxa autónoma 28 % (alternativa: englobamento a escala progresiva 12,5-48 %).",
+   "allowance": 0,
+   "holding_discount": "Exclusión parcial de la plusvalía en valores cotizados (acciones/ETF directos): 10 % si 2-5 años, 20 % si 5-8 años, 30 % si >8 años (tipo efectivo 19,6 %).",
+   "lot_method": "FIFO (art. 43 CIRS).",
+   "fx_rule": "EUR al tipo de la fecha de cada operación.",
+   "loss_rules": "Sin regla anti-recompra general.",
+   "loss_carryforward_years": 5,
+   "loss_offset_note": "Menos-valías solo contra mais-valias del mismo tipo, 5 años; no se arrastran si se opta por tasa autónoma en algunos casos (verificar)."
+  },
+  "dividends": {
+   "rate": 0.28,
+   "allowance": 0,
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Crédito por doble imposición (art. 81 CIRS) hasta el menor entre impuesto extranjero y el impuesto portugués sobre esa renta (28 %); se declara en Anexo J.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": "exceso vía BZSt"
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": "exceso reclamable"
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": "reclamar 20 %"
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "Anexo J (Modelo 3) - rendimentos y cuentas en el extranjero; broker extranjero obliga a declarar ganancias y dividendos",
+    "threshold": null,
+    "currency": "EUR",
+    "deadline": "1 abril - 30 junio 2027"
+   }
+  ],
+  "filing_deadline": "IRS Modelo 3 (2026): 1 abril - 30 junio 2027.",
+  "special_regimes": "Residentes no habituales (RNH) cerrado en 2024, sustituido por IFICI (renta extranjera 20 % tipo fijo en trabajo cualificado; no incluido). Madeira/Azores -30 % tasa. Imposto do selo no incluido. Presupuesto 2027 en discusión: confirmar cambios.",
+  "sources": [
+   "https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/cirs_rep/Pages/irs10.aspx",
+   "https://www.cgd.pt/Site/Saldo-Positivo/leis-e-impostos/Pages/impostos-investimentos.aspx",
+   "https://executivedigest.sapo.pt/?p=766656"
+  ],
+  "confidence": "medium",
+  "notes": "Tramos 2/5/8 años confirmados por Executive Digest/ECO; no encontrado arrastre de pérdidas en fuente oficial (5 años de memoria). Para dividendos 28 % sin cambios 2026 hallados."
+ },
+ {
+  "country": "NL",
+  "name": "Nederland / Netherlands",
+  "currency": "EUR",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "box3_deemed_return",
+   "rate": 0.36,
+   "rate_note": "No se gravan las plusvalías reales: Box 3 grava un rendimiento ficticio sobre el patrimonio neto a 1-enero (peildatum) a 36 %. 2026: inversiones (otras bezittingen) 6,00 %; ahorro 1,28 % (provisional); deudas 2,70 % (provisional, franquicia deuda 3.800 € por persona). Los tipos de ahorro/deudas se fijan definitivamente a principios de 2027.",
+   "allowance": 59357,
+   "allowance_note": "Heffingvrij vermogen 59.357 € por persona (118.714 € pareja fiscal).",
+   "holding_discount": null,
+   "lot_method": "No aplica (impuesto sobre patrimonio a 1-ene).",
+   "fx_rule": "Valor en EUR a 1 de enero.",
+   "loss_rules": "Pérdidas reales no cuentan, salvo tegenbewijsregeling (prueba de rendimiento real inferior, jurisprudencia Hoge Raad 6-6-2025).",
+   "loss_carryforward_years": null,
+   "loss_offset_note": "Si el rendimiento resulta negativo se arrastra a años futuros (en el sistema actual solo bajo la tegenbewijsregeling)."
+  },
+  "dividends": {
+   "rate": "Incluidos en el rendimiento ficticio Box 3 (no se gravan aparte)",
+   "allowance": 0,
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Se puede pedir crédito por retención extranjera limitado (art. 10-13 Besluit voorkoming dubbele belasting) contra el impuesto Box 3 en proporción; calcular con cautela. Dividendos holandeses: retención 15 % (reembolsable parcialmente vs Box 3).",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": "exceso vía BZSt"
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": "reclamar 20 %"
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "Cuentas y valores en el extranjero se declaran en aangifte IB (Box 3); sin modelo aparte ni umbral",
+    "threshold": null,
+    "currency": "EUR",
+    "deadline": "1 mayo 2027"
+   }
+  ],
+  "filing_deadline": "Aangifte inkomstenbelasting 2026: 1 marzo - 1 mayo 2027 (prórroga posible).",
+  "special_regimes": "NL Box 3 es el caso donde la app NO puede calcular desde las operaciones: solo vale el valor del portfolio a 1-ene. Nueva ley (Wet werkelijk rendement Box 3, previsto desde 2028): gravará rendimiento real incl. no realizado a 36 %. Aanmerkelijk belang (>=5 %) Box 2 no cubierto.",
+  "sources": [
+   "https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/vermogen_en_aanmerkelijk_belang/vermogen/box_3/",
+   "https://www.sra.nl/nieuws/600041/2026/01/box-3-percentages-vrijstellingen-en-bedragen-2026",
+   "https://www.consumentenbond.nl/sparen/veranderingen-in-de-vermogensbelasting"
+  ],
+  "confidence": "medium",
+  "notes": "Porcentajes 2026 de fuentes secundarias (SRA, Consumentenbond, Raisin) discrepan en deudas (2,62-2,70 %); verificar con Belastingdienst."
+ },
+ {
+  "country": "MX",
+  "name": "México",
+  "currency": "MXN",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "flat_final_or_progressive",
+   "rate": 0.1,
+   "rate_note": "10 % definitivo sobre la ganancia neta anual por enajenación de acciones en bolsa autorizada (BMV y SIC; art. 129 LISR). Acciones extranjeras en broker extranjero (IBKR EE.UU.): NO aplica el 10 % - se acumula a la renta ordinaria (escala 1,92 %-35 %, tarifa art. 152) salvo que se opere vía SIC. Alta incertidumbre.",
+   "allowance": 0,
+   "holding_discount": null,
+   "lot_method": "Costo promedio (art. 124 LISR), costo actualizado por inflación.",
+   "fx_rule": "MXN al tipo FIX del día hábil anterior de cada operación.",
+   "loss_rules": "Pérdida solo compensa ganancias de acciones/ valores del mismo tipo.",
+   "loss_carryforward_years": 10,
+   "loss_offset_note": "Pérdidas de enajenación de acciones: hasta 10 años."
+  },
+  "dividends": {
+   "rate": "Dividendos extranjeros: acumulables a renta ordinaria hasta 35 %; dividendos de empresas mexicanas: retención 10 % definitiva adicional.",
+   "allowance": 0,
+   "us_withholding_treaty": 0.1,
+   "foreign_credit_rule": "Acreditamiento de impuesto extranjero (art. 5 LISR) hasta el impuesto mexicano sobre ese ingreso; convenio MX-EE.UU. 10 % dividendos portafolio.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.1,
+     "refund": "exceso sobre 10 %"
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.0,
+     "refund": ""
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.0,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "Informe de inversiones/cuentas en el extranjero y rendimientos en declaración anual (ISR personas físicas, apartado de ingresos en el extranjero); umbral exacto no verificado",
+    "threshold": null,
+    "currency": "MXN",
+    "deadline": "30 abril 2027"
+   }
+  ],
+  "filing_deadline": "Declaración anual personas físicas 2026: 30 abril 2027 (30 abril 2026 verificado por práctica).",
+  "special_regimes": "Regla RMF 3.16.11 sobre rendimientos de inversiones extranjeras (cambio 2026, no verificado). Tratamiento distinto según acciones vía SIC (mercado mexicano) o broker en el extranjero. IVA no aplica. RESICO no aplica a acciones.",
+  "sources": [
+   "https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/anexos/Anexo_7_RMF2026-09012026.pdf",
+   "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf",
+   "https://expansion.mx/finanzas-personales/2026/03/09/ganancias-bolsa-de-valores-impuestos-asi-se-calcula-isr"
+  ],
+  "confidence": "low-medium",
+  "notes": "México: el 10 % sobre bolsa requiere intermediario mexicano; compras en brokers extranjeros caen en régimen general. Tabla anual ISR 2026 no incluida en detalle: tope 35 % (por encima de ~4,6 M MXN)."
+ },
+ {
+  "country": "CA",
+  "name": "Canada",
+  "currency": "CAD",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "inclusion_rate_progressive",
+   "inclusion_rate": 0.5,
+   "rate_note": "50 % de la ganancia se suma a la renta y tributa a tipo marginal. Aumento a 66,7 % cancelado el 21-3-2025: sigue 50 %. Federal 2026: 14 % hasta ~58.523 CAD, 20,5 % hasta ~117.045, 26 % hasta ~181.440, 29 % hasta ~258.482, 33 % por encima, más provincial (Ontario, Quebec etc.).",
+   "allowance": 0,
+   "holding_discount": "Inclusión del 50 % es el 'descuento'.",
+   "lot_method": "Costo base ajustado (ACB) promedio por valores idénticos (no FIFO).",
+   "fx_rule": "CAD al tipo del Banco de Canadá del día de cada compra y de cada venta.",
+   "loss_rules": "Superficial loss: pérdida denegada si compra del mismo valor 30 días antes/después y se mantiene a los 30 días; se suma al ACB.",
+   "loss_carryforward_years": null,
+   "loss_offset_note": "Pérdidas netas de capital: retroceso 3 años y arrastre indefinido, solo contra ganancias de capital."
+  },
+  "dividends": {
+   "rate": "Dividendos de empresas extranjeras: 100 % imponibles a tipo marginal, sin gross-up ni dividend tax credit (que solo aplican a canadienses).",
+   "allowance": 0,
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Crédito por impuesto extranjero (T2209) hasta el impuesto canadiense sobre esa renta; EE.UU. 15 % creditable. En RRSP: 0 % retención EE.UU.; en TFSA 15 % no recuperable.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": "exceso vía BZSt"
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "T1135 - Foreign Income Verification Statement (propiedad extranjera especificada, incluye acciones extranjeras aunque estén en broker canadiense; excluye RRSP/TFSA)",
+    "threshold": 100000,
+    "currency": "CAD",
+    "deadline": "Junto a la T1 (30 abril 2027); coste, no valor de mercado; penalizaciones desde 25 CAD/día hasta 2.500 CAD."
+   }
+  ],
+  "filing_deadline": "T1 2026: 30 abril 2027 (autónomos 15 junio; el pago siempre 30 abril).",
+  "special_regimes": "TFSA y RRSP/FHSA sin impuesto sobre ganancias. Quebec declara aparte (TP-1). AMT 2024+ reformado.",
+  "sources": [
+   "https://www.canada.ca/en/revenue-agency/services/tax/individuals/topics/about-your-tax-return/tax-return/completing-a-tax-return/personal-income/line-12700-capital-gains.html",
+   "https://www.canada.ca/en/revenue-agency/services/forms-publications/forms/t1135.html",
+   "https://www.pm.gc.ca/en/news/news-releases/2025/03/21/prime-minister-mark-carney-cancels-proposed-capital-gains-tax-increase"
+  ],
+  "confidence": "medium-high",
+  "notes": "Tramos federales 2026 de memoria: verificar. Umbral T1135 100.000 CAD es coste acumulado de toda propiedad extranjera especificada."
+ },
+ {
+  "country": "AU",
+  "name": "Australia",
+  "currency": "AUD",
+  "tax_year": "2026-27 (1 julio 2026 - 30 junio 2027)",
+  "capital_gains": {
+   "rate_type": "progressive_with_discount",
+   "brackets": [
+    {
+     "up_to": 18200,
+     "rate": 0.0
+    },
+    {
+     "up_to": 45000,
+     "rate": 0.15
+    },
+    {
+     "up_to": 135000,
+     "rate": 0.3
+    },
+    {
+     "up_to": 190000,
+     "rate": 0.37
+    },
+    {
+     "up_to": null,
+     "rate": 0.45
+    }
+   ],
+   "brackets_note": "Escala resident 2026-27: tipo del 2.º tramo baja del 16 % al 15 % el 1-7-2026 (14 % en 2027-28) - según legislación 2024; verificar. + Medicare levy 2 %.",
+   "allowance": 0,
+   "holding_discount": "50 % de descuento para ganancias de activos mantenidos >12 meses (residentes individuos). VER ESPECIAL: el presupuesto 2026-27 sustituye el descuento por indexación + 30 % mínimo desde 1-7-2027.",
+   "lot_method": "Identificación específica; por defecto FIFO (ATO).",
+   "fx_rule": "AUD al tipo del día de cada compra y de cada venta.",
+   "loss_rules": "Pérdidas de capital solo contra ganancias de capital; no hay wash sale formal pero la anti-evasión (Part IVA) puede aplicar a ventas ficticias.",
+   "loss_carryforward_years": null,
+   "loss_offset_note": "Arrastre indefinido; se compensan antes de aplicar el descuento."
+  },
+  "dividends": {
+   "rate": "Renta ordinaria a tipo marginal; dividendos australianos con franking credits (imputación).",
+   "allowance": 0,
+   "us_withholding_treaty": 0.15,
+   "foreign_credit_rule": "Foreign Income Tax Offset (FITO): menor entre impuesto extranjero pagado y impuesto australiano sobre esa renta; si impuesto extranjero <=1.000 AUD basta declarar sin cálculo.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "No hay modelo separado; rentas y ganancias extranjeras en la declaración (item 20) y el 'Foreign source income'",
+    "threshold": null,
+    "currency": "AUD",
+    "deadline": "31 octubre 2027"
+   }
+  ],
+  "filing_deadline": "Declaración 2026-27: 1 julio - 31 octubre 2027 (autopresentación).",
+  "special_regimes": "CGT reform: desde 1-7-2027 descuento 50 % sustituido por indexación del coste base y mínimo 30 % sobre ganancia neta (Treasury Laws Amendment (Tax Reform No. 1) Act 2026); la app debe mostrar aviso para ventas desde 1-7-2027 y transitoria no confirmada. Superannuation 15 %. Tax year julio-junio.",
+  "sources": [
+   "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax",
+   "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/capital-gains-tax-reform",
+   "https://treasury.gov.au/policy-topics/taxation/budget2026-27"
+  ],
+  "confidence": "medium",
+  "notes": "No pude leer el texto de la ATO sobre la reforma (403). Sólo confirmado via buscador: descuento 50 % vigente en 2026-27 y reemplazo desde 1-7-2027."
+ },
+ {
+  "country": "BR",
+  "name": "Brasil",
+  "currency": "BRL",
+  "tax_year": 2026,
+  "capital_gains": {
+   "rate_type": "flat_by_instrument",
+   "rate": 0.15,
+   "rate_note": "Acciones B3 (swing trade): 15 % sobre ganancia mensual; EXENTA si el total vendido en acciones en el mes <= R$ 20.000. ETFs y BDRs: 15 % sin exención. Day trade: 20 %. Inversiones en el exterior (broker extranjero) - Lei 14.754/2023: 15 % anual fijo sobre ganancias y dividendos, sin exención de R$ 20.000.",
+   "allowance": 20000,
+   "allowance_note": "Isenção sobre ventas mensuales de acciones <= R$ 20.000 (ley 11.033/2004, solo mercado local, ni ETF ni BDR ni exterior).",
+   "holding_discount": null,
+   "lot_method": "Preço médio ponderado.",
+   "fx_rule": "Operaciones en el exterior convertidas a BRL por PTAX del día (verificar el día exacto en Lei 14.754).",
+   "loss_rules": "Pérdidas de acciones compensan ganancias de acciones del mismo tipo; day trade separado. Brasil no tiene wash sale.",
+   "loss_carryforward_years": null,
+   "loss_offset_note": "Arrastre indefinido para swing/day trade en el mercado local; pérdidas en exterior: compensación sólo en el mismo año o limitada (verificar)."
+  },
+  "dividends": {
+   "rate": "Dividendos de empresas brasileñas: exentos hasta R$ 50.000/mes por fuente pagadora; 10 % retención definitiva sobre el total si >= R$ 50.000 (Lei 15.270/2025, desde 2026); tributación mínima a altos ingresos >600.000 R$/año desde 2027. Dividendos extranjeros: 15 % anual (Lei 14.754).",
+   "allowance": 50000,
+   "us_withholding_treaty": 0.3,
+   "us_withholding_note": "No existe convenio Brasil-EE.UU.: retención 30 % sobre dividendos EE.UU. (W-8BEN no reduce).",
+   "foreign_credit_rule": "Compensación de impuesto pagado en el extranjero contra el 15 % si hay tratado o reciprocidad; sin tratado con EE.UU. la compensación puede estar limitada.",
+   "european_withholding": {
+    "DE": {
+     "statutory": 0.26375,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "FR": {
+     "statutory": 0.25,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "NL": {
+     "statutory": 0.15,
+     "treaty": 0.15,
+     "refund": ""
+    },
+    "CH": {
+     "statutory": 0.35,
+     "treaty": 0.0,
+     "refund": ""
+    },
+    "UK": {
+     "statutory": 0.0,
+     "treaty": 0.0,
+     "refund": ""
+    }
+   }
+  },
+  "foreign_assets_reporting": [
+   {
+    "name": "DCBE (Banco Central) - capitales brasileños en el exterior",
+    "threshold": 1000000,
+    "currency": "USD",
+    "deadline": "Anual hasta 5 abril (>US$ 1M); trimestral si >US$ 100M"
+   },
+   {
+    "name": "DIRPF - Bens e Direitos no exterior",
+    "threshold": null,
+    "currency": "BRL",
+    "deadline": "Con la declaración anual"
+   }
+  ],
+  "filing_deadline": "DIRPF 2027 (ejercicio 2026): ~mediados de marzo - finales de mayo 2027 (fechas oficiales no publicadas; 2026: 16-3 a 29-5 aprox).",
+  "special_regimes": "IR mínimo para rentas altas; FII (20 %); IRRF dedo-duro 0,005 %. MP 1303/2025 (17,5 % uniforme) caducó. Los dos modos de tributar (mercado local mensual vs exterior anual) deben estar separados en la app.",
+  "sources": [
+   "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15270.htm",
+   "https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2023/lei/L14754.htm",
+   "https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda"
+  ],
+  "confidence": "medium",
+  "notes": "Isenção R$ 20.000 es de memoria (no verificada en fuente web esta vez). Lei 14.754 detalles de FX y arrastre de pérdidas a verificar."
+ }
+]
