@@ -54,37 +54,37 @@ struct CryptoInfoBar: View {
                     Text(Self.label(fng.value))
                         .font(Theme.ui(.caption))
                         .foregroundColor(Self.color(fng.value))
+                        .lineLimit(1)
                     GaugeBar(value: fng.value)
                         .frame(width: 54, height: 5)
+                    Spacer(minLength: 0)
+                }
+            }
+            HStack(spacing: 6) {
+                Image(systemName: "dot.radiowaves.left.and.right")
+                    .font(.caption2)
+                    .foregroundColor(Theme.ok)
+                Text(cx("crypto.live"))
+                    .font(Theme.ui(.caption2))
+                    .foregroundColor(Theme.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 6) {
+                CoinLoreAttribution()
+                if fng != nil {
+                    Text(verbatim: "·").font(Theme.ui(.caption2)).foregroundColor(Theme.muted)
                     Link(destination: CryptoSources.alternativeMe) {
                         Text(verbatim: "Data: alternative.me").underline()
                     }
                     .font(Theme.ui(.caption2))
                     .foregroundColor(Theme.muted)
-                } else {
-                    Image(systemName: "dot.radiowaves.left.and.right")
-                        .font(.caption2)
-                        .foregroundColor(Theme.ok)
-                    Text(cx("crypto.live"))
-                        .font(Theme.ui(.caption2))
-                        .foregroundColor(Theme.muted)
                 }
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 6) {
-                if fng != nil {
-                    Image(systemName: "dot.radiowaves.left.and.right")
-                        .font(.caption2)
-                        .foregroundColor(Theme.ok)
-                    Text(cx("crypto.live"))
-                        .font(Theme.ui(.caption2))
-                        .foregroundColor(Theme.muted)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 4)
-                CoinLoreAttribution()
-            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             Text(cx("crypto.risk"))
                 .font(Theme.ui(.caption2))
                 .foregroundColor(Theme.muted)

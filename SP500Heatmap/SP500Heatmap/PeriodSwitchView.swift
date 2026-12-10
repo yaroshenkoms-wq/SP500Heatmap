@@ -55,7 +55,8 @@ struct ClosingPricesNote: View {
     @EnvironmentObject private var indexStore: IndexStore
 
     var body: some View {
-        if !indexStore.isLive {
+        // Крипта (crypto50) — живые цены CoinLore раз в минуту: «цены закрытия» там неверно.
+        if !indexStore.isLive && indexStore.selectedId != "crypto50" {
             Group {
                 if let date = localizedShortDate(indexStore.current.historyThrough) {
                     Text("Closing prices · \(date)")
