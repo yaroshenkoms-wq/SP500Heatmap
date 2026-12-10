@@ -1,0 +1,16 @@
+SP500 Heatmap 1.2 - notes for App Review
+
+No account or login is needed. The app is free, has no ads and no in-app purchases.
+
+New in 1.2:
+- Market Replay: play back how the heatmap moved over a past day, week or month.
+- Smart Money: insider trades (SEC Form 4) and holdings of well-known investors (SEC 13F), from public SEC filings.
+- Events: earnings dates, ex-dividend dates, 52-week highs/lows, with optional push alerts.
+- Several portfolios, CSV import from broker exports, optional Face ID lock (all data stays on the device).
+- Portfolio taxes by country (12 countries): a reference estimate of realized gains and dividends, clearly labeled as not tax advice.
+- Offline mode with a built-in market snapshot.
+- Live crypto: top 50 coins refreshed every minute (CoinLore, attributed in the app) and the crypto Fear & Greed index (alternative.me, attributed).
+
+How to test: open the app (Markets tab). Crypto: choose "Crypto Top 50" in the index picker. Replay: the play button above any index map. Portfolio and taxes: Portfolio tab -> add a holding or import a CSV -> Taxes.
+
+All market information is for information only and is not investment advice.

@@ -54,7 +54,7 @@ def main():
     for loc, lang in BYLOC.items():
         if loc in locs:
             print(upload(locs[loc], loc, lang), flush=True)
-    time.sleep(60)  # Apple обрабатывает видео
+    time.sleep(90)  # Apple обрабатывает видео
     for loc in BYLOC:
         for s in asc.call("GET", f"/v1/appStoreVersionLocalizations/{locs[loc]}/appPreviewSets").get("data", []):
             for p in asc.call("GET", f"/v1/appPreviewSets/{s['id']}/appPreviews").get("data", []):
