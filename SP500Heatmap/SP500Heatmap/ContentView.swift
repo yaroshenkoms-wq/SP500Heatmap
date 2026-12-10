@@ -121,6 +121,8 @@ struct ContentView: View {
                 else if screen.id == "smartsection" { ScrollView { CompanySmartMoneySection(ticker: "AAPL").padding(.top, 40) }.themeScreen() }
                 else if screen.id == "languages" { LanguagePickerView() }
                 else if screen.id == "replay" { ReplayDebugLauncher() }
+                else if screen.id == "myportfolio" { MyPortfolioView() }
+                else if screen.id == "import" { PfImportView() }
                 else if screen.id == "chat" { AIChatView(autoAsk: AIQuestion.suggested.first) }
                 else if screen.id.hasPrefix("portfolio:"), let info = PortfolioStore.shared.info(String(screen.id.dropFirst(10))) {
                     PortfolioDetailView(info: info)
@@ -185,6 +187,12 @@ struct ContentView: View {
 
     /// sp500heatmap://index/<id> открывает карту индекса, company/<тикер> — карточку компании, home — главный экран.
     private func handleURL(_ url: URL) {
+        // CSV из Файлов / Почты («Открыть в…») — на импорт в «Портфеле».
+        if url.isFileURL {
+            tab = .portfolio
+            PfImportRouter.shared.open(url)
+            return
+        }
         guard url.scheme == "sp500heatmap" else { return }
         if let host = url.host, let t = AppTab(rawValue: host) {
             tab = t
@@ -416,8 +424,24 @@ enum DebugDemoData {
         ]
         var p = store.create(name: AppLanguage.string("My portfolio"), base: .EUR)
         p.transactions = rows.map { MyPortfolio.Transaction(ticker: $0.0, indexId: $0.1, type: .buy, date: d($0.5), quantity: $0.3, price: $0.4, currency: $0.2) }
+        // `-demoMulti`: ещё сделки с продажей и дивидендами и второй портфель (для проверки нескольких портфелей).
+        if UserDefaults.standard.bool(forKey: "demoMulti") {
+            p.transactions.append(.init(ticker: "AAPL", indexId: "sp500", type: .sell, date: d(8), quantity: 10, price: 210, currency: "USD", fee: 1))
+            p.transactions.append(.init(ticker: "AAPL", indexId: "sp500", type: .dividend, date: d(6), quantity: 30, price: 0.25, currency: "USD", tax: 1.1))
+            p.transactions.append(.init(ticker: "SAN.MC", indexId: "ibex35", type: .dividend, date: d(5), quantity: 1200, price: 0.1, currency: "EUR", tax: 22.8))
+        }
         store.update(p)
         store.selectedId = p.id
+        if UserDefaults.standard.bool(forKey: "demoMulti") {
+            var q = store.create(name: "Retirement", base: .USD)
+            let more: [(String, String, String, Double, Double, Int)] = [
+                ("KO", "sp500", "USD", 80, 58, 20), ("JNJ", "sp500", "USD", 25, 160, 18), ("TSLA", "sp500", "USD", 12, 240, 9),
+            ]
+            q.transactions = more.map { MyPortfolio.Transaction(ticker: $0.0, indexId: $0.1, type: .buy, date: d($0.5), quantity: $0.3, price: $0.4, currency: $0.2) }
+            store.update(q)
+            store.selectedId = p.id
+            store.showAll = UserDefaults.standard.bool(forKey: "demoCombined")
+        }
     }
 
     static func seedWatchlist() {

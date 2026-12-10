@@ -3,29 +3,42 @@ import Charts
 
 // MARK: Карта позиций
 
+/// Тепловая карта портфеля: размер плитки — доля позиции в стоимости, цвет — изменение цены за выбранный период.
+/// Нажатие на плитку открывает карточку компании.
 struct PfTreemapCard: View {
     let holdings: [PfHolding]
-    @State private var mode = 0   // 0 — за сегодня, 1 — общий результат
+    var onSelect: (PfHolding) -> Void = { _ in }
+    @ObservedObject private var market = PfMarketData.shared
+    @State private var period: PfMapPeriod = .day
 
     private var shown: [PfHolding] { holdings.filter { ($0.value ?? 0) > 0 } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Holdings map").font(Theme.ui(.headline)).foregroundColor(Theme.text)
-                Spacer()
-                PortfolioChip(title: "Today", selected: mode == 0) { mode = 0 }
-                PortfolioChip(title: "Total P/L", selected: mode == 1) { mode = 1 }
+            Text("Holdings map").font(Theme.ui(.headline)).foregroundColor(Theme.text)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(PfMapPeriod.allCases) { p in
+                        Button { period = p } label: { label(p).themeChip(selected: period == p) }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("mapPeriod" + p.rawValue)
+                    }
+                }
             }
             if shown.isEmpty {
                 Text("No data yet.").font(Theme.ui(.subheadline)).foregroundColor(Theme.muted)
             } else {
                 TreemapLayout(weights: shown.map { $0.value ?? 0 }) {
-                    ForEach(shown) { h in tile(h) }
+                    ForEach(shown) { h in
+                        Button { onSelect(h) } label: { tile(h) }.buttonStyle(.plain)
+                    }
                 }
                 .frame(height: 260)
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .accessibilityIdentifier("holdingsTreemap")
+                Text(p12: period == .total ? "Tile size: share of the portfolio. Colour: profit or loss on the position."
+                                           : "Tile size: share of the portfolio. Colour: price change over the period.")
+                    .font(Theme.ui(.caption2)).foregroundColor(Theme.muted)
             }
         }
         .padding(14)
@@ -33,12 +46,30 @@ struct PfTreemapCard: View {
         .panelCard()
     }
 
-    private func pct(_ h: PfHolding) -> Double? { mode == 0 ? h.todayPct : h.unrealizedPct }
+    private func label(_ p: PfMapPeriod) -> Text {
+        switch p {
+        case .day: return Text(p12: "1D")
+        case .week: return Text(p12: "1W")
+        case .month: return Text("1M")
+        case .quarter: return Text(p12: "3M")
+        case .ytd: return Text("YTD")
+        case .year: return Text("1Y")
+        case .total: return Text("Total P/L")
+        }
+    }
+
+    private func pct(_ h: PfHolding) -> Double? {
+        switch period {
+        case .day: return h.todayPct ?? market.closes(h.ticker).flatMap { period.percent(closes: $0) }
+        case .total: return h.unrealizedPct
+        default: return market.closes(h.ticker).flatMap { period.percent(closes: $0) }
+        }
+    }
 
     private func tile(_ h: PfHolding) -> some View {
         let p = pct(h)
         return ZStack {
-            Rectangle().fill(SharedHeat.color(for: p, cap: mode == 0 ? 3 : 30))
+            Rectangle().fill(SharedHeat.color(for: p, cap: period.cap))
             VStack(spacing: 2) {
                 Text(verbatim: h.ticker).font(Theme.ui(.caption, weight: .semibold))
                 if let p { Text(verbatim: pfSignedPercent(p)).font(Theme.ui(.caption2)) }
@@ -48,6 +79,9 @@ struct PfTreemapCard: View {
             .padding(2)
         }
         .overlay(Rectangle().strokeBorder(Theme.bg, lineWidth: 1))
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: h.ticker + (p.map { " " + pfSignedPercent($0) } ?? "")))
     }
 }
 
@@ -131,6 +165,8 @@ struct PfAllocationCard: View {
 
 struct PfPerformanceCard: View {
     let portfolio: MyPortfolio
+    /// Для условного портфеля «все вместе» выбор индекса сохраняется снаружи.
+    var onBenchmark: ((String) -> Void)?
     @ObservedObject private var market = PfMarketData.shared
     @ObservedObject private var store = MyPortfolioStore.shared
     @EnvironmentObject private var indexStore: IndexStore
@@ -175,7 +211,9 @@ struct PfPerformanceCard: View {
                 Text("vs").font(Theme.ui(.caption)).foregroundColor(Theme.muted)
                 Menu {
                     ForEach(indexStore.indices) { idx in
-                        Button(idx.name) { var p = portfolio; p.benchmark = idx.id; store.update(p) }
+                        Button(idx.name) {
+                            if let onBenchmark { onBenchmark(idx.id) } else { var p = portfolio; p.benchmark = idx.id; store.update(p) }
+                        }
                     }
                 } label: {
                     HStack(spacing: 3) {

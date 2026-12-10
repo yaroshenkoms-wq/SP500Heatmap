@@ -13,6 +13,8 @@ struct SettingsView: View {
     @ObservedObject private var push = PushManager.shared
     @ObservedObject private var metricStore = MetricStore.shared
     @State private var showDenied = false
+    @ObservedObject private var lock = PfLock.shared
+    @State private var lockUnavailable = false
     @Environment(\.dismiss) private var dismiss
 
     private var currentLanguage: Binding<String> {
@@ -38,6 +40,7 @@ struct SettingsView: View {
                 languageSection
                 notificationsSection
                 liveActivitySection
+                privacySection
                 aboutSection
             }
             .scrollContentBackground(.hidden)
@@ -226,6 +229,46 @@ struct SettingsView: View {
                 .font(Theme.ui(.caption))
                 .foregroundColor(Theme.muted)
         }
+    }
+
+    private var privacySection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 6) {
+                Toggle(isOn: Binding(get: { lock.isEnabled }, set: { on in
+                    Task {
+                        switch await lock.setEnabled(on) {
+                        case .unavailable: lockUnavailable = true
+                        default: break
+                        }
+                    }
+                })) {
+                    Text(p12: "Protect portfolios")
+                        .font(Theme.ui(.subheadline))
+                        .foregroundColor(Theme.text)
+                }
+                .tint(Theme.gold)
+                .accessibilityIdentifier("protectPortfolios")
+                Text(p12: "Ask for Face ID or the device passcode when opening the Portfolio tab and when returning to the app.")
+                    .font(Theme.ui(.caption))
+                    .foregroundColor(Theme.muted)
+            }
+            .listRowBackground(Theme.panel)
+        } header: {
+            sectionTitleP12("Privacy")
+        }
+        .alert(Text(p12: "Face ID or passcode is not available"), isPresented: $lockUnavailable) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(p12: "Set a passcode in iOS Settings to protect your portfolios.")
+        }
+    }
+
+    private func sectionTitleP12(_ key: LocalizedStringKey) -> some View {
+        Text(p12: key)
+            .font(Theme.ui(.caption, weight: .semibold))
+            .textCase(.uppercase)
+            .tracking(0.6)
+            .foregroundColor(Theme.muted)
     }
 
     private var aboutSection: some View {

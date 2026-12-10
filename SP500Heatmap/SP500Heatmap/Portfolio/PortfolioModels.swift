@@ -8,8 +8,10 @@ enum PfTxType: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+/// Базовая валюта портфеля. Первые две — как в версии 1.1; остальные добавлены в 1.2
+/// (курсы берутся у Yahoo: XXXUSD=X, поэтому подходит любая валюта с таким рядом).
 enum PfBase: String, Codable, CaseIterable, Identifiable {
-    case EUR, USD
+    case EUR, USD, GBP, CHF, CAD, AUD, JPY, SEK, NOK, DKK, PLN, CZK, MXN, BRL, CNY, HKD, INR, SGD
     var id: String { rawValue }
 }
 
@@ -39,6 +41,10 @@ struct MyPortfolio: Codable, Identifiable, Equatable {
         var price: Double
         var currency: String
         var fee: Double = 0
+        /// Удержанный налог (для дивидендов — налог у источника), в валюте сделки.
+        var tax: Double = 0
+        /// Внешний номер сделки у брокера (для защиты от дублей при импорте) или метка "adjust".
+        var ref: String = ""
 
         var day: String { PfDay.string(date) }
         /// Сумма сделки в её валюте: покупка — расход с комиссией, продажа и дивиденд — приход за вычетом комиссии.
@@ -47,13 +53,14 @@ struct MyPortfolio: Codable, Identifiable, Equatable {
         // Короткие ключи: лимит iCloud KVS всего 1 МБ.
         enum CodingKeys: String, CodingKey {
             case id = "i", ticker = "k", indexId = "x", type = "y", date = "d"
-            case quantity = "q", price = "p", currency = "c", fee = "f"
+            case quantity = "q", price = "p", currency = "c", fee = "f", tax = "t", ref = "e"
         }
 
         init(id: UUID = UUID(), ticker: String, indexId: String, type: PfTxType, date: Date,
-             quantity: Double, price: Double, currency: String, fee: Double = 0) {
+             quantity: Double, price: Double, currency: String, fee: Double = 0, tax: Double = 0, ref: String = "") {
             self.id = id; self.ticker = ticker; self.indexId = indexId; self.type = type; self.date = date
             self.quantity = quantity; self.price = price; self.currency = currency; self.fee = fee
+            self.tax = tax; self.ref = ref
         }
 
         init(from decoder: Decoder) throws {
@@ -71,6 +78,8 @@ struct MyPortfolio: Codable, Identifiable, Equatable {
             price = try c.decode(Double.self, forKey: .price)
             currency = try c.decode(String.self, forKey: .currency)
             fee = try c.decodeIfPresent(Double.self, forKey: .fee) ?? 0
+            tax = try c.decodeIfPresent(Double.self, forKey: .tax) ?? 0
+            ref = try c.decodeIfPresent(String.self, forKey: .ref) ?? ""
         }
 
         func encode(to encoder: Encoder) throws {
@@ -84,6 +93,8 @@ struct MyPortfolio: Codable, Identifiable, Equatable {
             try c.encode(price, forKey: .price)
             try c.encode(currency, forKey: .currency)
             if fee != 0 { try c.encode(fee, forKey: .fee) }
+            if tax != 0 { try c.encode(tax, forKey: .tax) }
+            if !ref.isEmpty { try c.encode(ref, forKey: .ref) }
         }
     }
 
@@ -96,9 +107,11 @@ struct MyPortfolio: Codable, Identifiable, Equatable {
     /// Время правки (для слияния с iCloud: побеждает более поздняя правка) и признак удаления.
     var updated: Double = Date().timeIntervalSince1970
     var deleted: Bool = false
+    /// Порядок в списке портфелей (меньше — выше).
+    var sort: Int = 0
 
     enum CodingKeys: String, CodingKey {
-        case id = "i", name = "n", baseCurrency = "b", transactions = "x", benchmark = "m", updated = "u", deleted = "d"
+        case id = "i", name = "n", baseCurrency = "b", transactions = "x", benchmark = "m", updated = "u", deleted = "d", sort = "o"
     }
 
     init(id: UUID = UUID(), name: String, baseCurrency: PfBase = .EUR, transactions: [Transaction] = [],
@@ -116,6 +129,7 @@ struct MyPortfolio: Codable, Identifiable, Equatable {
         benchmark = try c.decodeIfPresent(String.self, forKey: .benchmark) ?? "sp500"
         updated = try c.decodeIfPresent(Double.self, forKey: .updated) ?? 0
         deleted = try c.decodeIfPresent(Bool.self, forKey: .deleted) ?? false
+        sort = try c.decodeIfPresent(Int.self, forKey: .sort) ?? 0
     }
 
     func encode(to encoder: Encoder) throws {
@@ -127,6 +141,7 @@ struct MyPortfolio: Codable, Identifiable, Equatable {
         try c.encode(benchmark, forKey: .benchmark)
         try c.encode(updated, forKey: .updated)
         if deleted { try c.encode(true, forKey: .deleted) }
+        if sort != 0 { try c.encode(sort, forKey: .sort) }
     }
 
     var tickers: [String] { Array(Set(transactions.map(\.ticker))).sorted() }

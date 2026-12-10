@@ -111,13 +111,16 @@ enum AIToolData {
 
     /// Итог личного портфеля для шаблонного ответа (нужны и сами позиции).
     static func portfolioResult() async -> (name: String, base: String, result: PfResult)? {
-        let (p, indices): (MyPortfolio?, [IndexInfo]) = await MainActor.run { (MyPortfolioStore.shared.selected, IndexStore.shared.indices) }
+        let (p, indices): (MyPortfolio?, [IndexInfo]) = await MainActor.run {
+            // Защищённые портфели не показываем в ответах помощника, пока они закрыты.
+            (PfLock.shared.needsUnlock ? nil : MyPortfolioStore.shared.selected, IndexStore.shared.indices)
+        }
         guard let p, !p.transactions.isEmpty else { return nil }
         let market = PfMarketData.shared
         let missing = await MainActor.run { p.tickers.contains { market.quotes[$0] == nil } }
         if missing { await market.refresh(p, indices: indices) }
         let r: PfResult = await MainActor.run {
-            PfCalc.compute(transactions: p.transactions, base: p.baseCurrency, fx: market.fx, quotes: market.quotes, meta: market.meta)
+            PfCalc.compute(transactions: p.transactions, base: p.baseCurrency, fx: market.fx, quotes: market.quotes, meta: market.meta, method: PfLotMethod.display)
         }
         return (p.name, p.baseCurrency.rawValue, r)
     }
