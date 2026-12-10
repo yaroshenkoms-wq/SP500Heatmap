@@ -38,6 +38,12 @@ struct ReplayPlayerView: View {
                             historyThrough: indexStore.current.historyThrough)
         }
         .onDisappear { model.stop() }
+        #if DEBUG
+        // `-replayExport 1`: после загрузки сразу открыть окно экспорта и начать рендер (проверка на симуляторе).
+        .onChange(of: model.phase) { _, phase in
+            if phase == .ready, UserDefaults.standard.bool(forKey: "replayExport") { model.pause(); showExport = true }
+        }
+        #endif
         .sheet(isPresented: $showPeriods) {
             ReplayPeriodSheet(model: model).presentationDetents([.large])
         }

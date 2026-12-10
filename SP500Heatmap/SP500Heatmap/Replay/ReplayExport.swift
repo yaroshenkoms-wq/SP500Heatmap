@@ -217,7 +217,11 @@ final class ReplayExportController: ObservableObject {
         isRendering = true; failed = false; progress = 0
         task = Task { [weak self] in
             do {
+                let t0 = Date()
                 let url = try await ReplayVideoWriter.render(job: job, format: format, seconds: seconds) { p in self?.progress = p }
+                #if DEBUG
+                print("REPLAY_EXPORT_DONE \(url.path) in \(Date().timeIntervalSince(t0)) s")
+                #endif
                 self?.isRendering = false
                 self?.shared = SharedVideo(url: url)
             } catch is CancellationError {
@@ -298,6 +302,15 @@ struct ReplayExportSheet: View {
                 ReplayActivityView(items: [item.url]).presentationDetents([.medium, .large])
             }
         }
+        #if DEBUG
+        .onAppear {
+            if UserDefaults.standard.bool(forKey: "replayExport") {
+                format = UserDefaults.standard.string(forKey: "replayFormat").flatMap(ReplayVideoFormat.init) ?? .vertical
+                seconds = 10
+                controller.start(job: job, format: format, seconds: seconds)
+            }
+        }
+        #endif
         .interactiveDismissDisabled(controller.isRendering)
         .preferredColorScheme(.dark)
     }

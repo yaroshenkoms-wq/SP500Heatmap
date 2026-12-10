@@ -25,7 +25,9 @@ struct ReplayMapCanvas: View {
                 ctx.fill(Path(r), with: .color(Theme.bg2))
                 let name = localizedSectorName(box.name).uppercased()
                 let text = Text(verbatim: name).font(.system(size: 8, weight: .semibold)).foregroundColor(Theme.muted)
-                ctx.draw(ctx.resolve(text), at: CGPoint(x: r.minX + 3, y: r.midY), anchor: .leading)
+                var clipped = ctx
+                clipped.clip(to: Path(r))
+                clipped.draw(clipped.resolve(text), at: CGPoint(x: r.minX + 3, y: r.midY), anchor: .leading)
             }
             for t in highlight {
                 guard let i = layout.tileByTicker[t] else { continue }
