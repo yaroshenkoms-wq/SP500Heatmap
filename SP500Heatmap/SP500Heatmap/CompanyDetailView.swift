@@ -141,9 +141,15 @@ struct CompanyDetailView: View {
                         smartMoneySection
                         newsSection
                     }
-                    Text(isCrypto ? "Data: CoinGecko" : "Data: Yahoo Finance")
-                        .font(Theme.ui(.caption2))
-                        .foregroundColor(Theme.muted)
+                    Group {
+                        if isCrypto {
+                            CoinLoreAttribution()
+                        } else {
+                            Text("Data: Yahoo Finance")
+                                .font(Theme.ui(.caption2))
+                                .foregroundColor(Theme.muted)
+                        }
+                    }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal)
                         .padding(.top, 4)

@@ -160,7 +160,7 @@ struct WorldOverviewView: View {
                             Text("Closing prices")
                         }
                     }
-                    if hasCrypto { Text("Data: CoinGecko") }
+                    if hasCrypto { CoinLoreAttribution() }
                 }
                 .font(Theme.ui(.caption2))
                 .foregroundColor(Theme.muted)

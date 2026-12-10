@@ -116,7 +116,7 @@ def env(tmp_path, monkeypatch):
         {"id": "sp500", "name": "S&P 500", "region": "americas", "country": "US", "exchange_tz": "America/New_York",
          "close": "16:00", "currency": "USD", "live": True, "constituents": "SP500_with_market_cap.csv", "history": "history.db"},
         {"id": "crypto50", "name": "Crypto Top 50", "region": "assets", "country": "", "exchange_tz": "UTC",
-         "close": "00:00", "currency": "USD", "live": False, "continuous": True, "source": "Data: CoinGecko",
+         "close": "00:00", "currency": "USD", "live": False, "continuous": True, "source": "Data provided by CoinLore",
          "constituents": "indices/crypto50.csv", "history": "history_world.db"},
         {"id": "etf50", "name": "Top 50 US ETFs", "region": "assets", "country": "US", "exchange_tz": "America/New_York",
          "close": "16:00", "currency": "USD", "live": False, "constituents": "indices/etf50.csv", "history": "history_world.db"},
@@ -301,18 +301,18 @@ class TestAssetsRegion:
     def test_registry_file_has_assets(self):
         reg = json.load(open(server.os.path.join(os.path.dirname(server.__file__), "indices", "registry.json")))
         by = {e["id"]: e for e in reg}
-        assert by["crypto50"]["region"] == "assets" and by["crypto50"]["source"] == "Data: CoinGecko"
+        assert by["crypto50"]["region"] == "assets" and by["crypto50"]["source"] == "Data provided by CoinLore"
         assert by["etf50"]["region"] == "assets" and by["etf50"]["exchange_tz"] == "America/New_York"
 
     def test_indices_and_overview(self, env, client):
         idx = {i["id"]: i for i in client.get("/api/v1/indices").json()}
-        assert idx["crypto50"]["region"] == "assets" and idx["crypto50"]["source"] == "Data: CoinGecko"
+        assert idx["crypto50"]["region"] == "assets" and idx["crypto50"]["source"] == "Data provided by CoinLore"
         assert "source" not in idx["etf50"] and "source" not in idx["sp500"]
         ov = client.get("/api/v1/world-overview").json()
         assert [r["id"] for r in ov["regions"]] == ["americas", "europe", "asia_pacific", "assets"]
         assets = ov["regions"][3]["indices"]
         assert [i["id"] for i in assets] == ["crypto50", "etf50"]
-        assert assets[0]["source"] == "Data: CoinGecko" and assets[0]["capUSD"] == 1_200_000_000_000
+        assert assets[0]["source"] == "Data provided by CoinLore" and assets[0]["capUSD"] == 1_200_000_000_000
 
     def test_crypto_periods_are_calendar_days(self, env, client):
         # 39 дневных свечей 1..39: 7 дней назад от 39 = 32, а не 5 торговых

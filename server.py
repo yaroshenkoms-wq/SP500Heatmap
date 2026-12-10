@@ -76,6 +76,13 @@ FUNDAMENTALS_CHECK_SECONDS = 600
 # Крипта 24/7: состав и закрытия раз в ~6 часов (CRYPTO_REFRESH=0 выключает)
 CRYPTO_REFRESH = os.getenv("CRYPTO_REFRESH", "1").strip().lower() not in ("0", "false", "no", "")
 CRYPTO_REFRESH_SECONDS = int(os.getenv("CRYPTO_REFRESH_SECONDS", str(6 * 3600)))
+# Живая цена крипты (CoinLore) раз в минуту: сегодняшняя свеча и капитализация (CRYPTO_LIVE=0 выключает)
+CRYPTO_LIVE = os.getenv("CRYPTO_LIVE", "1").strip().lower() not in ("0", "false", "no", "")
+CRYPTO_LIVE_SECONDS = max(30, int(os.getenv("CRYPTO_LIVE_SECONDS", "60")))
+crypto_live_caps = {}  # ticker -> капитализация из CoinLore (последний живой проход)
+_crypto_live_state = {"at": 0.0, "updated": 0, "bumped": 0.0}
+_fng_cache = {"at": 0.0, "data": None}
+FNG_TTL_SECONDS = 600
 
 
 def market_today() -> str:
@@ -452,7 +459,8 @@ def load_index_rows(entry):
                     cap = _parse_cap(row.get("MarketCap"))
                     currency = (row.get("Currency") or "").strip().upper() or entry.get("currency", "USD")
                 rows.append({"ticker": ticker, "name": (row.get("Security") or "").strip() or ticker,
-                             "sector": sector, "subsector": subsector, "cap": cap, "currency": currency})
+                             "sector": sector, "subsector": subsector, "cap": cap, "currency": currency,
+                             "source_id": (row.get("SourceId") or "").strip()})
     except Exception as e:
         print(f"⚠️ CSV индекса {entry['id']} не прочитан: {e}")
         return []
@@ -574,8 +582,9 @@ def build_world_hierarchy(entry):
             gap = datetime.strptime(latest, "%Y-%m-%d") - datetime.strptime(series[-1]["date"], "%Y-%m-%d")
             if gap.days > DELISTED_AFTER_DAYS:
                 continue
+        cap = crypto_live_caps.get(row["ticker"], row["cap"]) if entry.get("continuous") else row["cap"]
         sectors.setdefault(row["sector"], {}).setdefault(row["subsector"], []).append(
-            {"ticker": row["ticker"], "name": row["name"], "marketCap": row["cap"]})
+            {"ticker": row["ticker"], "name": row["name"], "marketCap": cap})
     result = []
     for sector_name, subsectors in sectors.items():
         subs = []
@@ -2024,7 +2033,7 @@ async def long_refresher():
 
 
 async def crypto_refresher():
-    """Каждые ~6 часов, 24/7: состав/капитализация CoinGecko + закрытия Yahoo -> history_world.db."""
+    """Каждые ~6 часов, 24/7: состав/капитализация CoinLore + закрытия Yahoo -> history_world.db."""
     while True:
         try:
             fresh = (os.path.exists(WORLD_DB_PATH)
@@ -2036,6 +2045,61 @@ async def crypto_refresher():
         except Exception as e:
             print(f"⚠️ Обновление крипты не удалось: {e}")
         await asyncio.sleep(CRYPTO_REFRESH_SECONDS)
+
+
+def crypto_live_pass(getter=None):
+    """Один проход: цены и капитализация наших монет из CoinLore -> сегодняшняя свеча в world_history_cache."""
+    import crypto_live
+    entry = find_index("crypto50")
+    if not entry:
+        return 0
+    rows = load_index_rows(entry)
+    kw = {"getter": getter} if getter else {}
+    ids = [r["source_id"] for r in rows if r.get("source_id")]
+    coins = crypto_live.fetch_by_ids(ids, **kw) if len(ids) >= len(rows) * 0.8 else crypto_live.fetch_tickers(100, **kw)
+    matched = crypto_live.match(rows, coins)
+    quotes, caps = {}, {}
+    for t, c in matched.items():
+        price, cap = crypto_live._f(c.get("price_usd")), crypto_live._f(c.get("market_cap_usd"))
+        if price:
+            quotes[t] = price
+        if cap and cap > 0:
+            caps[t] = cap
+    n = crypto_live.apply_live(world_history_cache, quotes)
+    crypto_live_caps.update(caps)
+    _crypto_live_state.update(at=time.time(), updated=n)
+    return n
+
+
+async def crypto_live_refresher():
+    """Раз в минуту, 24/7: живая цена крипты (CoinLore). Карту мира пересчитываем не чаще раза в 10 минут."""
+    await asyncio.sleep(20)  # дать загрузиться истории
+    while True:
+        try:
+            n = await asyncio.to_thread(crypto_live_pass)
+            if n and time.time() - _crypto_live_state["bumped"] > 600:
+                _crypto_live_state["bumped"] = time.time()
+                _overview_cache["version"] += 1
+        except Exception as e:
+            print(f"⚠️ Живая крипта не обновилась: {e}")
+        await asyncio.sleep(CRYPTO_LIVE_SECONDS)
+
+
+@app.get("/api/v1/crypto/feargreed")
+async def get_crypto_fear_greed():
+    """Индекс страха и жадности крипторынка (alternative.me), кэш 10 минут. Подпись в приложении обязательна."""
+    now = time.time()
+    if _fng_cache["data"] is None or now - _fng_cache["at"] > FNG_TTL_SECONDS:
+        try:
+            import crypto_live
+            data = await asyncio.to_thread(crypto_live.fetch_fear_greed)
+            if data:
+                _fng_cache.update(at=now, data=data)
+        except Exception as e:
+            print(f"⚠️ Fear & Greed недоступен: {e}")
+    if _fng_cache["data"] is None:
+        raise HTTPException(status_code=503, detail="fear & greed unavailable")
+    return _fng_cache["data"]
 
 
 def run_fundamentals_pass(max_seconds):
@@ -2180,6 +2244,8 @@ async def lifespan(_: FastAPI):
         asyncio.create_task(world_refresher())
     if CRYPTO_REFRESH and WORLD_REFRESH:
         asyncio.create_task(crypto_refresher())
+    if CRYPTO_LIVE:
+        asyncio.create_task(crypto_live_refresher())
     if LONG_REFRESH:
         asyncio.create_task(long_refresher())
     if FUNDAMENTALS_REFRESH:

@@ -1,7 +1,10 @@
 """
 Крипта (crypto50) и ETF (etf50) — два «индекса» региона assets.
 
-Крипта: список и капитализация — CoinGecko free API (одним запросом /coins/markets, per_page=100).
+Крипта: список и капитализация — CoinLore (бесплатно, разрешено и в коммерческих целях, подпись
+  «Data provided by CoinLore»; одним запросом /api/tickers/?limit=100, см. crypto_live.py). До 10.12.2026 был
+  CoinGecko — заменён на CoinLore.
+  Живая цена раз в минуту — server.crypto_live_refresher (тоже CoinLore).
   Из карты убираем (исключения документированы ниже):
    * стейблкоины и прочие привязанные к доллару/евро токены (USDT, USDC, DAI, USDe, ...): ловим по списку и по цене
      (цена ~1 и почти не двигается за 7 дней);
@@ -11,8 +14,8 @@
   дешевле и надёжнее, чем 50 вызовов CoinGecko market_chart на бесплатном лимите (~30/мин). Монеты, которых нет
   на Yahoo или у которых цена Yahoo расходится с CoinGecko больше чем на 20% (чужой тикер с тем же именем),
   отбрасываются, на их место берётся следующая.
-  Категория (sector) — из справочника CATEGORY_BY_ID (CoinGecko free не отдаёт категорию в /coins/markets,
-  а запрос категорий по каждой монете слишком дорог); неизвестное -> "Other". subsector = sector.
+  Категория (sector) — из справочника CATEGORY_BY_ID (по id CoinGecko и по nameid CoinLore);
+  неизвестное -> "Other". subsector = sector. SourceId в CSV — id монеты в CoinLore (для живых цен).
   Сегодняшняя (ещё идущая) дневная свеча хранится как последняя цена: рынок 24/7, периоды считаем от неё.
 
 ETF: ~50 крупнейших ETF США, список зашит ниже (Sector = класс активов, Subsector = группа),
@@ -35,6 +38,7 @@ WORLD_DB = str(BASE_DIR / "history_world.db")
 COINGECKO_URL = ("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc"
                  "&per_page=100&page=1&price_change_percentage=24h,7d,30d,200d,1y")
 CSV_COLUMNS = ["Symbol", "Security", "Sector", "Subsector", "MarketCap", "Currency"]
+CRYPTO_COLUMNS = CSV_COLUMNS + ["SourceId"]
 TOP_N = 50
 CANDIDATES = 65  # столько проверяем на Yahoo, чтобы после отсева осталось 50
 
@@ -55,7 +59,10 @@ WRAPPED_IDS = {
     "binance-staked-sol", "jito-staked-sol", "rocket-pool-eth", "ether-fi-staked-eth", "wrapped-bnb", "bridged-usdc-polygon-pos-bridge",
     "lombard-staked-btc", "solv-btc", "binance-bitcoin", "kelp-dao-restaked-eth", "mantle-staked-ether", "wrapped-solana",
     "coinbase-wrapped-staked-eth", "sbtc", "tbtc", "kinetiq-staked-hype", "stakewise-staked-ether", "renzo-restaked-eth",
+    "binance-coin-wormhole", "wrapped-beacon-eth", "ethena-staked-usde",
 }
+# Сомнительная капитализация у агрегатора (почти без торгов) — в карту не берём
+DUBIOUS_IDS = {"dohrnii"}
 WRAPPED_WORDS = ("wrapped", "staked", "bridged", "restaked", "binance-peg", "liquid staking")
 
 # Неоднозначные монеты: тикер Yahoo не совпадает с «СИМВОЛ-USD»
@@ -66,6 +73,13 @@ YAHOO_OVERRIDE = {
     "polygon-ecosystem-token": "POL28321-USD", "ondo-finance": "ONDO-USD", "ethena": "ENA-USD",
     "worldcoin-wld": "WLD-USD", "jupiter-exchange-solana": "JUP29210-USD", "internet-computer": "ICP-USD",
     "quant-network": "QNT-USD", "okb": "OKB-USD", "sky": "SKY33038-USD", "morpho": "MORPHO-USD",
+}
+# То же по символу (nameid CoinLore отличается от id CoinGecko)
+YAHOO_BY_SYMBOL = {
+    "UNI": "UNI7083-USD", "SUI": "SUI20947-USD", "TON": "TON11419-USD", "APT": "APT21794-USD",
+    "HYPE": "HYPE32196-USD", "PEPE": "PEPE24478-USD", "ARB": "ARB11841-USD", "TAO": "TAO22974-USD",
+    "MNT": "MNT27075-USD", "WLFI": "WLFI33251-USD", "POL": "POL28321-USD", "JUP": "JUP29210-USD",
+    "SKY": "SKY33038-USD", "XDCE": "XDC-USD", "BCHSV": "BSV-USD",
 }
 
 _L1 = "Layer 1"
@@ -93,6 +107,13 @@ CATEGORY_BY_ID = {
     "floki": _MEME, "dogwifcoin": _MEME,
     "bittensor": _AI, "render-token": _AI, "fetch-ai": _AI, "artificial-superintelligence-alliance": _AI,
     "virtual-protocol": _AI, "worldcoin-wld": _AI, "near-protocol": _SC, "venice-token": _AI,
+    # nameid CoinLore, где он не совпадает с id CoinGecko
+    "binance-coin": _EX, "avalanche": _SC, "dfinity": _SC, "toncoin": _SC, "quant": _SC, "render": _AI,
+    "fetch": _AI, "bitcoin-cash-sv": _PAY, "xinfin-network": _SC, "tezos": _SC, "flare": _SC, "sei": _SC,
+    "celestia": _SC, "starknet-token": _L2, "matic-network": _L2, "injective-protocol": _DEFI,
+    "pancakeswap": _DEFI, "raydium": _DEFI, "aerodrome-finance": _DEFI, "aster": _DEFI, "nexo": _DEFI,
+    "gnosis-gno": _DEFI, "pyth-network": _DEFI, "pudgy-penguins": _MEME, "spx6900": _MEME,
+    "terra-luna": _SC, "beldex": _PRIV, "pi": _SC,
 }
 
 
@@ -100,8 +121,12 @@ def is_excluded(coin):
     """Стейблкоин / токенизированный актив / обёрнутый или застейканный дубликат (см. docstring модуля)."""
     cid = coin.get("id", "")
     name = (coin.get("name") or "").lower()
-    if cid in STABLE_IDS or cid in PEGGED_ASSET_IDS or cid in WRAPPED_IDS:
+    if cid in STABLE_IDS or cid in PEGGED_ASSET_IDS or cid in WRAPPED_IDS or cid in DUBIOUS_IDS:
         return True
+    d24 = coin.get("price_change_percentage_24h")
+    d7_ = coin.get("price_change_percentage_7d_in_currency")
+    if d24 == 0 and d7_ == 0:
+        return True  # цена стоит — монета переехала/не торгуется (MATIC -> POL)
     if any(w in name or w in cid for w in WRAPPED_WORDS):
         return True
     price = coin.get("current_price") or 0
@@ -116,7 +141,8 @@ def is_excluded(coin):
 
 
 def yahoo_ticker(coin):
-    return YAHOO_OVERRIDE.get(coin["id"]) or f"{coin['symbol'].upper()}-USD"
+    sym = coin["symbol"].upper()
+    return YAHOO_OVERRIDE.get(coin["id"]) or YAHOO_BY_SYMBOL.get(sym) or f"{sym}-USD"
 
 
 def build_crypto_rows(markets, top_n=TOP_N, candidates=None):
@@ -129,22 +155,36 @@ def build_crypto_rows(markets, top_n=TOP_N, candidates=None):
         cat = CATEGORY_BY_ID.get(c["id"], "Other")
         rows.append({"Symbol": yahoo_ticker(c), "Security": c.get("name") or c["symbol"].upper(), "Sector": cat,
                      "Subsector": cat, "MarketCap": int(c["market_cap"]), "Currency": "USD",
-                     "_price": c.get("current_price")})
+                     "SourceId": c.get("source_id") or "", "_price": c.get("current_price")})
         if len(rows) >= (candidates or top_n):
             break
     return rows
 
 
-def write_csv(path, rows):
+def write_csv(path, rows, columns=CSV_COLUMNS):
     tmp = Path(str(path) + ".tmp")
     with open(tmp, "w", encoding="utf-8", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=CSV_COLUMNS, extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
         w.writeheader()
         w.writerows(rows)
     tmp.replace(path)
 
 
-def fetch_markets(url=COINGECKO_URL, retries=3):
+def fetch_markets(retries=3):
+    """Топ-100 монет CoinLore в форме CoinGecko /coins/markets (см. crypto_live.to_markets)."""
+    import crypto_live
+    last = None
+    for attempt in range(retries):
+        try:
+            return crypto_live.to_markets(crypto_live.fetch_tickers(100))
+        except Exception as e:
+            last = e
+            time.sleep(10 * (attempt + 1))
+    raise RuntimeError(f"CoinLore недоступен: {last}")
+
+
+def fetch_markets_coingecko(url=COINGECKO_URL, retries=3):
+    """Прежний источник CoinGecko (не используется)."""
     last = None
     for attempt in range(retries):
         try:
@@ -159,7 +199,7 @@ def fetch_markets(url=COINGECKO_URL, retries=3):
 
 def refresh_crypto(db_path=WORLD_DB, csv_path=CRYPTO_CSV, markets=None, downloader=None):
     """Обновляет indices/crypto50.csv (состав и капитализация) и закрытия монет в history_world.db.
-    Возвращает {"coins": n, "dropped": [...], "rows_written": n}. Ошибка CoinGecko — исключение, файлы не тронуты."""
+    Возвращает {"coins": n, "dropped": [...], "rows_written": n}. Ошибка CoinLore — исключение, файлы не тронуты."""
     import fetch_world
     markets = markets if markets is not None else fetch_markets()
     cand = build_crypto_rows(markets, candidates=CANDIDATES)
@@ -174,7 +214,7 @@ def refresh_crypto(db_path=WORLD_DB, csv_path=CRYPTO_CSV, markets=None, download
         if s is None or s.empty:
             dropped.append(f"{c['Symbol']}: нет на Yahoo")
         elif price and not 0.8 <= float(s.iloc[-1]) / price <= 1.25:
-            dropped.append(f"{c['Symbol']}: цена Yahoo {float(s.iloc[-1]):.4g} != CoinGecko {price:.4g}")
+            dropped.append(f"{c['Symbol']}: цена Yahoo {float(s.iloc[-1]):.4g} != CoinLore {price:.4g}")
         else:
             keep.append(c)
     keep = keep[:TOP_N]
@@ -195,7 +235,7 @@ def refresh_crypto(db_path=WORLD_DB, csv_path=CRYPTO_CSV, markets=None, download
                                                             if c["Symbol"] in vol_series})
     except Exception as e:
         notes.append(f"объёмы не записаны: {e}")
-    write_csv(csv_path, keep)
+    write_csv(csv_path, keep, CRYPTO_COLUMNS)
     return {"coins": len(keep), "dropped": dropped, "rows_written": n, "notes": notes}
 
 

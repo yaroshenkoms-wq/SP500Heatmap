@@ -27,6 +27,17 @@ class PerformanceStore: ObservableObject {
         DiskCache.save(fetched, key: "perf_" + requested)
     }
 
+    /// Тихое обновление без сброса (крипта, раз в минуту): если индекс всё ещё на экране.
+    func refreshQuietly(index: String?) async {
+        let requested = index ?? "sp500"
+        guard loadedIndex == requested,
+              let fetched = try? await NetworkService.shared.fetchPerformance(index: index) else { return }
+        await MainActor.run {
+            if self.loadedIndex == requested { self.metrics = fetched }
+        }
+        DiskCache.save(fetched, key: "perf_" + requested)
+    }
+
     // Resolves a ticker's % change for a given PeriodSwitchView period. "SC" has no
     // historical value here - callers should use the live WebSocket price for it.
     func changePercent(for ticker: String, period: String) -> Double? {

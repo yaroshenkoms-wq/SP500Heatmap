@@ -489,7 +489,7 @@
   "currency": "USD",
   "live": false,
   "continuous": true,
-  "source": "Data: CoinGecko",
+  "source": "Data provided by CoinLore",
   "constituents": "indices/crypto50.csv",
   "history": "history_world.db"
  },

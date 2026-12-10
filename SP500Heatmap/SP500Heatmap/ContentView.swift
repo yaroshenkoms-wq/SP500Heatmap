@@ -280,10 +280,13 @@ struct IndexFlowView: View {
             } else {
                 SectorsHeatmapView(sectors: sectors, webSocketManager: webSocketManager, performanceStore: performanceStore)
                     .safeAreaInset(edge: .top, spacing: 0) {
-                        DataStatusBanner(cachedAt: cachedAt, offline: offline) {
-                            async let world: Void = WorldStore.shared.load()
-                            async let index: Void = loadData()
-                            _ = await (world, index)
+                        VStack(spacing: 0) {
+                            DataStatusBanner(cachedAt: cachedAt, offline: offline) {
+                                async let world: Void = WorldStore.shared.load()
+                                async let index: Void = loadData()
+                                _ = await (world, index)
+                            }
+                            if indexStore.selectedId == "crypto50" { CryptoInfoBar() }
                         }
                     }
             }
@@ -291,6 +294,15 @@ struct IndexFlowView: View {
         .task(id: indexStore.selectedId) {
             await indexStore.loadIfNeeded()
             await loadData()
+        }
+        .task(id: indexStore.selectedId) {
+            // Крипта торгуется круглосуточно: сервер берёт цены у CoinLore раз в минуту — столько же и здесь.
+            guard indexStore.selectedId == "crypto50" else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                if Task.isCancelled { break }
+                await performanceStore.refreshQuietly(index: indexStore.apiIndexId)
+            }
         }
     }
 
