@@ -116,6 +116,9 @@ struct ContentView: View {
                 else if screen.id == "screener" { ScreenerView() }
                 else if screen.id == "favorites" { FavoritesView() }
                 else if screen.id == "news" { NewsView() }
+                else if screen.id == "eventalerts" { EventAlertsView() }
+                else if screen.id == "alerts" { AlertsView() }
+                else if screen.id == "smartsection" { ScrollView { CompanySmartMoneySection(ticker: "AAPL").padding(.top, 40) }.themeScreen() }
                 else if screen.id == "languages" { LanguagePickerView() }
                 else if screen.id == "chat" { AIChatView(autoAsk: AIQuestion.suggested.first) }
                 else if screen.id.hasPrefix("portfolio:"), let info = PortfolioStore.shared.info(String(screen.id.dropFirst(10))) {

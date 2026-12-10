@@ -67,8 +67,14 @@ struct BundledSnapshot: Codable {
     }
 }
 
-/// Подпись «Данные на <время>».
+/// Подпись «Данные на <время>». У встроенного снимка есть только дата (полночь по UTC): время не показываем.
 func dataAgeText(_ date: Date) -> String {
-    String(format: AppLanguage.string("Data as of %@", table: "Smart12"),
-           date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(AppLanguage.locale)))
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = TimeZone(identifier: "UTC")!
+    let c = utc.dateComponents([.hour, .minute, .second], from: date)
+    let dateOnly = c.hour == 0 && c.minute == 0 && c.second == 0
+    let text = dateOnly
+        ? date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: AppLanguage.locale, timeZone: utc.timeZone))
+        : date.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(AppLanguage.locale))
+    return String(format: AppLanguage.string("Data as of %@", table: "Smart12"), text)
 }
