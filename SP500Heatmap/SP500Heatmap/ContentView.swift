@@ -395,6 +395,7 @@ enum DebugDemoData {
             q.transactions = more.map { MyPortfolio.Transaction(ticker: $0.0, indexId: $0.1, type: .buy, date: d($0.5), quantity: $0.3, price: $0.4, currency: $0.2) }
             store.update(q)
             store.selectedId = p.id
+            store.showAll = UserDefaults.standard.bool(forKey: "demoCombined")
         }
     }
 
