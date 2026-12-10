@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SP500 Heatmap — идеи для новой версии (10.12.2026)</title>
+<style>
+body{font:15px/1.5 -apple-system,system-ui,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#1d1d1f;background:#fafafa}
+h1{font-size:24px;margin-bottom:4px}h2{margin-top:32px;border-bottom:2px solid #e5e5ea;padding-bottom:4px}
+.sub{color:#6e6e73}
+.idea{background:#fff;border:1px solid #e5e5ea;border-left:6px solid #0a84ff;border-radius:10px;padding:14px 18px;margin:16px 0}
+.idea h3{margin:0 0 6px}.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:10px;background:#e8f1ff;color:#0a58ca;margin-right:6px}
+table{border-collapse:collapse;width:100%;background:#fff;margin:10px 0}th,td{border:1px solid #e5e5ea;padding:6px 8px;text-align:left;vertical-align:top}th{background:#f2f2f7}
+.hi{color:#1a7f37;font-weight:600}.mid{color:#b26b00}.lo{color:#6e6e73}
+small{color:#6e6e73}
+</style></head><body>
+<h1>SP500 Heatmap: World Markets — идеи для новой версии</h1>
+<div class="sub">10.12.2026 · разбор трёх агентов: спрос в поиске, отзывы на 10 конкурентов (≈1 000 отзывов App Store США и Испании), опыт других приложений из Пульта</div>
+
+<h2>Главное</h2>
+<p>Карта рынка у нас уже сильнее, чем у конкурентов: 40 индексов, периоды до 10 лет, гуру 13F, ИИ, виджеты. Но скачиваний мало: <b>3 за 09.12 и 28 за неделю 03–09.12</b>, у PlanEditor 428 за ту же неделю. Конкуренты дают только цвет плиток. Ни у кого нет трёх вещей: <b>причины движения</b>, <b>налогового слоя для Испании</b> и <b>«умных денег» прямо на карте</b>. Из них и сделаны три идеи ниже.</p>
+
+<h2>Три уникальные идеи</h2>
+
+<div class="idea">
+<h3>1. «Повтор рынка» — карта оживает, и ролик можно выложить в соцсети</h3>
+<span class="tag">нет ни у кого</span><span class="tag">рост скачиваний через шаринг</span>
+<p><b>Что это.</b> Кнопка ▶ на карте. Плитки меняют цвет день за днём за выбранный период: неделя, месяц, год, «2020 — ковид», «2022 — ставки». На крупных движениях появляется подпись причины в одну строку, например «NVDA +24 % — отчёт», «Банки −8 % — SVB». ИИ на устройстве пишет её по новостям и календарю отчётов. Итог сохраняется в видео 9:16 с логотипом и ссылкой на App Store.</p>
+<p><b>Почему будет спрос.</b> Во всех отзывах хвалят именно «рынок одним взглядом», а живой карты нет ни у кого. Похожие анимации «гонки графиков» в TikTok и X набирают миллионы просмотров. Каждый выложенный ролик рекламирует приложение. У нас мало скачиваний, и этот канал роста бесплатный.</p>
+<p><b>Что уже есть.</b> История цен (<code>history.db</code>, 10 лет), новости и календарь на сервере, ИИ (FoundationModels), «Поделиться картой». Видеоконвейер Udak (<code>video/src/make_week.py</code>) подходит для еженедельного ролика «рынок за неделю» в соцсетях.</p>
+</div>
+
+<div class="idea">
+<h3>2. «Mi cartera fiscal» — портфель в евро с налогами Испании</h3>
+<span class="tag">нет ни у кого</span><span class="tag">испанская аудитория</span>
+<p><b>Что это.</b> В личном портфеле переключатель «Испания». Для каждой позиции показывается:</p>
+<ul>
+<li>прибыль в евро с учётом курса на день покупки и продажи (по FIFO);</li>
+<li>сколько IRPF на прирост капитала заплатить, если продать сейчас (шкала 19–30 %);</li>
+<li>дивиденды США: удержано 15 %, сколько вернуть через «deducción por doble imposición»;</li>
+<li>сторож Modelo 720/721: «ваши активы за рубежом превысили 50 000 € — до 31 марта нужна декларация»;</li>
+<li>в конце года — сводка для декларации Renta: продажи, прибыль и убыток, дивиденды, удержания.</li>
+</ul>
+<p><b>Почему будет спрос.</b> На Rankia и Taxdown много вопросов «как декларировать акции из Trade Republic» и «нужна ли 720». В отзывах Yahoo (es) жалуются: «невозможно узнать стоимость портфеля в евро, нельзя внести продажи». Испания у нас главная страна, а налогового слоя нет ни у одного трекера.</p>
+<p><b>Что уже есть.</b> В портфеле уже есть цена покупки, количество и валюта (<code>Portfolio/PortfolioModels.swift</code>). Курсы валют есть в истории на сервере. Всё хранится на устройстве, регистрации нет.</p>
+<p><small>Ставки и правила (IRPF, двойное налогообложение, 720/721) перед разработкой проверит Леонид. В приложении — пометка «справочный расчёт».</small></p>
+</div>
+
+<div class="idea">
+<h3>3. «Dinero inteligente» — слой карты: кто покупает</h3>
+<span class="tag">новое сочетание</span><span class="tag">высокий спрос</span>
+<p><b>Что это.</b> Новый режим цвета карты: вместо % — покупки и продажи «умных денег» за 30 и 90 дней:</p>
+<ul>
+<li>директора компаний (формы SEC Form 4, бесплатно с EDGAR);</li>
+<li>гуру-фонды (13F, уже есть из Udak);</li>
+<li>члены Конгресса США (открытые раскрытия по STOCK Act).</li>
+</ul>
+<p>На плитке появляется значок «👤 3 инсайдера купили». В избранном оповещение: «директор AAPL купил акции на 2 млн $».</p>
+<p><b>Почему будет спрос.</b> По данным первого агента, «сделки конгрессменов и инсайдеров» — одна из самых высоких потребностей. Под неё существуют отдельные приложения (Quiver, Capitol Trades, Stock Insider), а Robinhood в 2026 подключил данные Quiver. Но <b>на тепловой карте рынка</b> и вместе с гуру этого нет ни у кого. Finviz показывает инсайдеров только на сайте.</p>
+<p><b>Что уже есть.</b> <code>data/guru_holdings.json</code> и <code>tools/sync_udak_gurus.py</code>, система цветовых режимов карты (P/E, дивиденды, 52 недели), оповещения. Без советов «купи/продай» — только факты из отчётов.</p>
+</div>
+
+<h2>Чего просят пользователи (кроме трёх идей)</h2>
+<table>
+<tr><th>Что</th><th>Спрос</th><th>Где видно</th><th>У нас</th></tr>
+<tr><td>Несколько портфелей</td><td class="hi">высокий</td><td>Yahoo (es), Delta, StockMap</td><td>один личный портфель</td></tr>
+<tr><td>Импорт портфеля CSV (Trade Republic, DEGIRO, MyInvestor, XTB, Revolut)</td><td class="hi">высокий</td><td>Finviz, Yahoo, Rankia</td><td>нет, только вручную</td></tr>
+<tr><td>Прогноз дивидендного дохода по месяцам</td><td class="hi">высокий</td><td>DivTracker, Stock Events</td><td>проверить, есть дивиденды в календаре</td></tr>
+<tr><td>Карта моего портфеля (размер плитки = размер позиции)</td><td class="hi">высокий</td><td>хвалят у Yojowa и Stock+</td><td>проверить</td></tr>
+<tr><td>Оповещения по событиям: отчёт, ex-date, 52-недельный максимум</td><td class="mid">средний</td><td>Stock Events, Finview</td><td>только ±X % и итог дня</td></tr>
+<tr><td>Состав индекса списком с сортировкой (карта ⇄ список)</td><td class="mid">средний</td><td>Yahoo (es), Stock Map 1.30</td><td>нет</td></tr>
+<tr><td>Карты по размеру компании и по темам (ИИ, чипы, оборона)</td><td class="mid">средний</td><td>Finviz 2026</td><td>нет</td></tr>
+<tr><td>Защита Face ID</td><td class="mid">средний</td><td>StockMap</td><td>нет</td></tr>
+<tr><td>Apple Watch</td><td class="mid">средний</td><td>Delta</td><td>готово, отложено</td></tr>
+<tr><td>Russell 2000, фонды по ISIN</td><td class="lo">низкий</td><td>HeatMap, Delta (es)</td><td>нет</td></tr>
+</table>
+<p><b>За что ругают конкурентов (не повторять):</b> навязчивые «оцените» и «купите премиум», платные функции, которые не работают, вылеты на iPad, устаревшие оповещения.</p>
+
+<h2>Опыт из других приложений (Пульт)</h2>
+<ul>
+<li><b>Выпуск раз в неделю.</b> PlanEditor держал 520–560 скачиваний в неделю, пока выходили версии. После паузы с 24.11 скачивания упали на 23 %. Предлагаю такой же ритм для SP500.</li>
+<li><b>Видео App Preview первым.</b> Видео сделано у DELE через UI-тест (<code>make_preview.sh</code>). У SP500 видео нет, а «Повтор рынка» как раз даст сильный ролик.</li>
+<li><b>Ключевые слова для Испании.</b> «mapa de calor bolsa», «IBEX 35», «bolsa mundial».</li>
+<li><b>Аккуратная просьба об оценке.</b> Как в DELE и PlanEditor: после 3-го дня подряд, не чаще раза на версию.</li>
+<li><b>Ссылка на конкретную карту из виджета</b> (deeplink), как в DELE и Electro.</li>
+<li><b>Карта бесплатна.</b> Платными можно сделать позже «Повтор» в видео, налоговую сводку и «умные деньги» (StoreKit 2 есть в Xydei). Сначала нужна база пользователей.</li>
+<li><b>Защита от отказа Apple.</b> Кэш последних данных и демо-карта, если сервер недоступен (урок отказа 1.1 (5)). Никаких скрытых функций (урок отказов Terminal по правилу 5.6). В ключах App Store не писать чужие бренды и «buy/sell signals».</li>
+</ul>
+
+<h2>Предлагаемый состав версии 1.2</h2>
+<ol>
+<li>«Повтор рынка» с экспортом видео.</li>
+<li>Слой «умные деньги» (инсайдеры + гуру; Конгресс — вторым шагом).</li>
+<li>Несколько портфелей, импорт CSV, карта портфеля.</li>
+<li>«Mi cartera fiscal» — после проверки правил Леонидом (можно вынести в 1.3).</li>
+<li>Видео App Preview и ключевые слова для Испании.</li>
+</ol>
+
+<h2>Источники</h2>
+<small>
+<a href="https://finviz.com/blog/new-stock-market-maps-for-market-cap-52-week-highs-lows-themes-and-insider-trading">Finviz — новые карты</a> ·
+<a href="https://unusualwhales.com/guides/best-congressional-trading-trackers">трекеры сделок Конгресса 2026</a> ·
+<a href="https://www.adjust.com/blog/finance-app-insights-2026/">Adjust: финансовые приложения 2026</a> ·
+<a href="https://plaid.com/resources/fintech/fintech-trends/">Plaid: тренды</a> ·
+<a href="https://taxdown.es/extranjeros/acciones-extranjero">Taxdown: акции за рубежом и 720</a> ·
+<a href="https://www.rankia.com/foros/fiscalidad/temas/510483-tributacion-dividendos-irpf?page=7">Rankia: дивиденды и IRPF</a> ·
+<a href="https://apps.apple.com/us/app/-/id6772883216">SectorView</a> ·
+<a href="https://apps.apple.com/us/app/-/id1594010760">Stock Map</a> ·
+<a href="https://apps.apple.com/app/id1568546369">Quiver</a><br>
+Отзывы читались через RSS App Store (США, Испания): Stock Map, HeatMap, Stock+, Finviz, Finview, StockMap (Yojowa), Yahoo Finance, Investing.com, Delta, Robinhood. Цитат с Reddit нет: поиск их не выдал.
+</small>
+</body></html>
