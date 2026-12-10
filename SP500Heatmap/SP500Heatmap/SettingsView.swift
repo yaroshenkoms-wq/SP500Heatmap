@@ -300,7 +300,7 @@ struct SettingsView: View {
                 Text("Data sources")
                     .font(Theme.ui(.subheadline, weight: .medium))
                     .foregroundColor(Theme.text)
-                Text(verbatim: "Yahoo Finance · Finnhub · CoinLore · alternative.me")
+                Text(verbatim: "Finnhub · CoinLore · alternative.me")
                     .font(Theme.ui(.footnote))
                     .foregroundColor(Theme.gold)
                 CoinLoreAttribution()

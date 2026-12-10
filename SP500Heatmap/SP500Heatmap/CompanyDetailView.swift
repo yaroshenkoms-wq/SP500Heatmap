@@ -141,18 +141,12 @@ struct CompanyDetailView: View {
                         smartMoneySection
                         newsSection
                     }
-                    Group {
-                        if isCrypto {
-                            CoinLoreAttribution()
-                        } else {
-                            Text("Data: Yahoo Finance")
-                                .font(Theme.ui(.caption2))
-                                .foregroundColor(Theme.muted)
-                        }
+                    if isCrypto {
+                        CoinLoreAttribution()
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal)
+                            .padding(.top, 4)
                     }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal)
-                        .padding(.top, 4)
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 24)
