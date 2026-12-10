@@ -56,7 +56,7 @@ struct ContentView: View {
             } detail: {
                 NavigationStack {
                     if splitSelection == nil {
-                        WorldOverviewView(store: worldStore, onSelect: { selectIndex($0.id) })
+                        worldHome(onSelect: { selectIndex($0.id) })
                     } else {
                         IndexFlowView(webSocketManager: webSocketManager)
                     }
@@ -69,20 +69,29 @@ struct ContentView: View {
         }
     }
 
+    /// Главная «Мировые рынки» с полосой «Данные на …» / «Нет связи, повторить».
+    private func worldHome(onSelect: @escaping (WorldIndex) -> Void) -> some View {
+        WorldOverviewView(store: worldStore, onSelect: onSelect)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                DataStatusBanner(cachedAt: worldStore.cachedAt, offline: worldStore.isOffline) { await worldStore.load() }
+            }
+    }
+
     private var compactStack: some View {
         NavigationStack(path: $path) {
             Group {
                 if !worldStore.didFinishFirstLoad {
                     LoadingScreen { await worldStore.load() }
                 } else if hasWorld {
-                    WorldOverviewView(store: worldStore, onSelect: { index in
+                    worldHome(onSelect: { index in
                         indexStore.selectedId = index.id
                         path.append(index.id)
                     })
                 } else {
-                    // Карта мира не загрузилась (нет связи с сервером): ошибка и «Повторить»,
-                    // а не вторая долгая загрузка карты S&P 500.
-                    ErrorScreen { await worldStore.load() }
+                    // Карта мира не загрузилась и кэша нет (первый запуск без связи): показываем S&P 500
+                    // из кэша или встроенного снимка — пустого экрана не бывает. Ошибка и «Повторить» — внутри.
+                    IndexFlowView(webSocketManager: webSocketManager)
+                        .onAppear { if indexStore.selectedId != "sp500" { indexStore.selectedId = "sp500" } }
                 }
             }
             .navigationDestination(for: String.self) { _ in
@@ -220,6 +229,10 @@ struct IndexFlowView: View {
     @State private var sectors: [Sector] = []
     @State private var isLoading = true
     @State private var errorMessage: String?
+    /// Показаны данные из кэша или встроенного снимка: с какого времени.
+    @State private var cachedAt: Date?
+    /// Свежие данные получить не удалось, показан кэш.
+    @State private var offline = false
 
     var body: some View {
         Group {
@@ -253,6 +266,13 @@ struct IndexFlowView: View {
                 .navigationBarHidden(true)
             } else {
                 SectorsHeatmapView(sectors: sectors, webSocketManager: webSocketManager, performanceStore: performanceStore)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        DataStatusBanner(cachedAt: cachedAt, offline: offline) {
+                            async let world: Void = WorldStore.shared.load()
+                            async let index: Void = loadData()
+                            _ = await (world, index)
+                        }
+                    }
             }
         }
         .task(id: indexStore.selectedId) {
@@ -262,22 +282,43 @@ struct IndexFlowView: View {
     }
 
     private func loadData() async {
-        isLoading = true
         errorMessage = nil
         sectors = []
+        offline = false
+        cachedAt = nil
         let indexId = indexStore.apiIndexId
+        let key = indexStore.selectedId
+
+        // Сначала последний удачный ответ с диска; на первом запуске S&P 500 — встроенный снимок.
+        var haveCache = false
+        if let cached = DiskCache.load([Sector].self, key: "hier_" + key), !cached.value.isEmpty {
+            sectors = cached.value
+            cachedAt = cached.savedAt
+            haveCache = true
+        } else if let bundled = BundledSnapshot.load(index: key), !bundled.hierarchy.isEmpty {
+            sectors = bundled.hierarchy
+            cachedAt = bundled.date ?? Date(timeIntervalSince1970: 0)
+            haveCache = true
+        }
+        isLoading = !haveCache
 
         // Performance loads in parallel with the hierarchy.
         Task { await performanceStore.reload(index: indexId) }
 
         do {
-            let fetchedSectors = try await networkService.fetchMarketHierarchy(index: indexId)
+            let fetchedSectors = try await networkService.fetchMarketHierarchy(index: indexId, timeout: haveCache ? 12 : 30)
             guard !Task.isCancelled, indexId == indexStore.apiIndexId else { return }
             self.sectors = fetchedSectors
+            self.cachedAt = nil
             self.isLoading = false
+            DiskCache.save(fetchedSectors, key: "hier_" + key)
         } catch {
             guard !Task.isCancelled, indexId == indexStore.apiIndexId else { return }
-            self.errorMessage = error.localizedDescription
+            if haveCache {
+                self.offline = true      // кэш остаётся на экране, сверху «Нет связи, повторить»
+            } else {
+                self.errorMessage = error.localizedDescription
+            }
             self.isLoading = false
         }
     }

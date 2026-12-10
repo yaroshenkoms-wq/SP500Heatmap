@@ -12,15 +12,19 @@ class PerformanceStore: ObservableObject {
     // Loads performance for an index (nil = S&P 500). Clears old numbers first so
     // tiles never show another index's values, and ignores late replies.
     func reload(index: String?) async {
-        await MainActor.run {
-            self.loadedIndex = index ?? "sp500"
-            self.metrics = [:]
-        }
         let requested = index ?? "sp500"
+        // Вместо пустого экрана — последний ответ с диска (или встроенный снимок S&P 500).
+        let cached = DiskCache.load([String: PerformanceMetrics].self, key: "perf_" + requested)?.value
+            ?? BundledSnapshot.load(index: requested)?.performance
+        await MainActor.run {
+            self.loadedIndex = requested
+            self.metrics = cached ?? [:]
+        }
         guard let fetched = try? await NetworkService.shared.fetchPerformance(index: index) else { return }
         await MainActor.run {
             if self.loadedIndex == requested { self.metrics = fetched }
         }
+        DiskCache.save(fetched, key: "perf_" + requested)
     }
 
     // Resolves a ticker's % change for a given PeriodSwitchView period. "SC" has no

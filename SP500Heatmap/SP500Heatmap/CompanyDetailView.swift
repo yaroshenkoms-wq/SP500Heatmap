@@ -128,7 +128,7 @@ struct CompanyDetailView: View {
                         HStack(alignment: .top, spacing: 16) {
                             VStack(spacing: 8) { chartSection; alertsSection; descriptionSection; metricsSection }
                                 .frame(maxWidth: .infinity)
-                            VStack(spacing: 8) { keyDataSection; financialsSection; newsSection }
+                            VStack(spacing: 8) { keyDataSection; financialsSection; smartMoneySection; newsSection }
                                 .frame(maxWidth: .infinity)
                         }
                     } else {
@@ -138,6 +138,7 @@ struct CompanyDetailView: View {
                         metricsSection
                         keyDataSection
                         financialsSection
+                        smartMoneySection
                         newsSection
                     }
                     Text(isCrypto ? "Data: CoinGecko" : "Data: Yahoo Finance")
@@ -216,6 +217,13 @@ struct CompanyDetailView: View {
     }
 
     // Financials come from /financials; crypto has none, other tickers hide the block when the server has no data.
+    /// «Кто покупает и продаёт»: сделки инсайдеров, конгрессменов и фондов (только акции США).
+    @ViewBuilder private var smartMoneySection: some View {
+        if !isCrypto && SmartMoneyStore.supportedIndices.contains(indexStore.selectedId) {
+            CompanySmartMoneySection(ticker: company.ticker)
+        }
+    }
+
     @ViewBuilder private var financialsSection: some View {
         if !isCrypto {
             FinancialsSection(ticker: company.ticker, currentPrice: history.last?.close ?? currentPrice)

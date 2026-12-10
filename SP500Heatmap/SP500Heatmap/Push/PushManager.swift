@@ -232,6 +232,12 @@ final class PushManager: ObservableObject {
                 rules.append(["id": "news-\(item.ticker)", "type": "news", "ticker": item.ticker, "indexId": item.indexId])
             }
         }
+        // События (отчёт, ex-date, 52 недели, покупка инсайдера): избранное и бумаги из портфелей.
+        let tracked = FavoritesStore.shared.allItems.map { (ticker: $0.ticker, indexId: $0.indexId) }
+            + MyPortfolioStore.shared.portfolios.flatMap { p in
+                p.transactions.map { (ticker: $0.ticker, indexId: $0.indexId) }
+            }
+        rules += EventAlertPrefs.rules(items: tracked)
         return rules
     }
 
