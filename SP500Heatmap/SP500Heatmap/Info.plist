@@ -46,6 +46,8 @@
 	</array>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Protects your portfolios: Face ID unlocks the Portfolio tab.</string>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<false/>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
